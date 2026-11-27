@@ -7,18 +7,17 @@
 - **TCP**: chat nhiều người (tin của người khác thành "unread") và gửi file có tiến độ %, mỗi kết nối một thread nhận.
 - **Console**: tin nhắn đến lúc đang gõ dở không phá dòng đang gõ.
 
-**Nhóm:** Lê Nhật Huy · Trần Nguyễn Hồng Ngọc · Trịnh Minh Phong
+**Nhóm 3.1 (Lớp 25C04):** Lê Nhật Huy (25127198) · Trần Nguyễn Hồng Ngọc (25127216) · Trịnh Minh Phong (24127102)
 
 ## Tình trạng hiện tại
 
 | Hạng mục | Tình trạng |
 |---|---|
-| Chương trình (UDP, chat TCP, gửi file, UI, xử lý lỗi) | **Đã xong**, chạy được; 61 test tự động đều đạt (xem `docs/evidence/test_results.txt`) |
-| Báo cáo kỹ thuật, không có code, kèm 9 hình | **Bản đầy đủ**: [`docs/BAO_CAO.md`](docs/BAO_CAO.md) — nhóm đọc lại, bổ sung rồi xuất PDF |
-| Minh chứng chạy thật (phiên chat, byte trên dây, console thật) | **Đã có** trong `docs/evidence/` |
-| Test trên **2 máy thật** (tường lửa, Wi-Fi) | **Chưa làm — nhóm phải làm** (xem mục "Chạy trên 2 máy") |
-| Ảnh **Wireshark** (UDP broadcast + bắt tay 3 bước TCP) | **Chưa có — nhóm phải chụp** trên 2 máy thật, làm theo `docs/WIRESHARK.md` |
-| Demo trực tiếp 10 phút trên ≥ 2 máy | Nhóm diễn tập theo kịch bản trong `docs/KE_HOACH.md` mục 8.2 |
+| Chương trình (UDP, chat TCP, gửi file, UI, xử lý lỗi) | **Đã xong**, 61/61 test tự động đạt (`docs/evidence/test_results.txt`) |
+| Báo cáo kỹ thuật (`docs/BAO_CAO.pdf`) | **Đã xuất PDF 16 trang** (bìa Nhóm 3.1, 9 hình, mục lục 37 liên kết) |
+| Minh chứng chạy thật & 2 nút khác HĐH | **Đã có** trong `docs/evidence/` (gồm Windows 11 ↔ Ubuntu 26.04, 5 MB SHA-256) |
+| Ảnh **Wireshark** (UDP broadcast + TCP 3-way handshake) | **Đã chụp & chú thích** bằng Wireshark 4.6.4 (`docs/img/udp_broadcast.png`, `tcp_handshake.png`) |
+| Test thực địa **2 laptop thật (Windows ↔ macOS)** & demo | Nhóm diễn tập qua hotspot điện thoại trước giờ chấm trực tiếp 10 phút |
 
 ## Cấu trúc thư mục
 
@@ -53,13 +52,13 @@ Người mới nên đọc theo `docs/HUONG_DAN_DOC_CODE.md`. Luật giữ cho d
 
 ## Cài đặt
 
-Chỉ cần **Python 3.8+** (đã chạy thử trên 3.11.9). Không cần cài thư viện nào.
+Chỉ cần **Python 3.8+** (đã chạy thử trên 3.11.9; trên macOS/Linux dùng `python3`). Không cần cài thư viện nào.
 
 ```
 python --version
 ```
 
-Nếu báo "Python was not found": cài từ python.org và tick ô **Add python.exe to PATH**.
+Nếu báo "Python was not found": cài từ python.org và tick ô **Add python.exe to PATH** (trên macOS dùng `python3`).
 
 ## Chạy
 
@@ -80,17 +79,17 @@ Máy **không có mạng** (offline): thêm `--bcast 127.255.255.255` vào cả 
 | `--port` | Cổng TCP của mình (mặc định 5000) |
 | `--bcast` | Địa chỉ broadcast UDP (mặc định 255.255.255.255) |
 
-### Chạy trên 2 máy (rủi ro lớn nhất khi demo — thử SỚM)
+### Chạy trên 2 máy (Windows / macOS)
 
 1. Hai máy cùng một mạng (nên dùng **hotspot điện thoại** hoặc router riêng).
-2. Mỗi máy chạy `python lanchat.py --name <tên khác nhau>`; không cần `--port` vì hai máy khác nhau.
+2. Mỗi máy chạy `python lanchat.py --name <tên khác nhau>` (trên macOS thay `python` bằng `python3`); không cần `--port` vì hai máy khác nhau.
 3. Vài giây sau mỗi máy phải thấy `[*] <tên kia> is online`. Gõ `/list`, `/chat <tên>`, rồi chat.
 
 Nếu **không thấy nhau**:
 - **Windows Firewall**: lần đầu chạy Windows hỏi quyền → bấm **Allow** cho mạng **Private**; và đặt mạng đang dùng là *Private*.
+- **macOS Local Network**: lần đầu chạy nếu macOS hỏi quyền truy cập mạng nội bộ → bấm **Allow**.
 - **Wi-Fi trường / ký túc xá** thường bật *client isolation* (các máy không thấy nhau) → dùng hotspot điện thoại.
-- Máy có nhiều card mạng (VPN, WSL, Hyper-V): thêm `--bcast <địa chỉ broadcast của mạng>`, ví dụ `--bcast 192.168.1.255`
-  (mạng 192.168.1.x). Xem địa chỉ IP bằng lệnh `ipconfig`.
+- Máy có nhiều card mạng (VPN, WSL, Hyper-V): thêm `--bcast <địa chỉ broadcast của mạng>`, ví dụ `--bcast 192.168.1.255`. Xem địa chỉ bằng `ipconfig` (Windows) hoặc `ifconfig en0 | grep broadcast` (macOS).
 
 ## Lệnh trong chương trình
 
@@ -132,30 +131,28 @@ python tests/make_terminal_figures.py
 
 `tests/manual_console_check.py` (chỉ Windows) bơm phím thật vào một console thật để kiểm tra "gõ dở mà tin vẫn đến".
 
-**Kiểm thử bằng tay trên 2 máy thật** (nhóm làm, ghi kết quả vào `docs/NHAT_KY.md`): bảng 14 tình huống lỗi ở
-`docs/KE_HOACH.md` mục 9; riêng gửi file nên so mã băm bằng `certutil -hashfile <file> SHA256`.
+**Kiểm thử bằng tay trên 2 máy thật** (ghi kết quả vào `docs/NHAT_KY.md`): bảng tình huống lỗi ở `docs/KE_HOACH.md` mục 9; riêng gửi file so mã băm bằng `certutil -hashfile <file> SHA256` (Windows) hoặc `shasum -a 256 <file>` (macOS).
 
 ## Sản phẩm cần nộp (đối chiếu mục 7 của đề)
 
 | Sản phẩm | Nơi có | Tình trạng |
 |---|---|---|
 | Source code + README (cài đặt, chạy, test) | repo này | Xong |
-| Báo cáo 5–10 trang: kiến trúc, mô hình thread, giao thức, khó khăn và giải pháp | `docs/BAO_CAO.md` | Bản đầy đủ; cần nhóm đọc lại, thêm ảnh Wireshark rồi xuất PDF |
-| Ảnh Wireshark: UDP broadcast + bắt tay 3 bước TCP, kèm giải thích | `docs/WIRESHARK.md` hướng dẫn | **Nhóm chụp** (cần 2 máy thật) |
+| Báo cáo kiến trúc, thread, framing, khó khăn và giải pháp | `docs/BAO_CAO.pdf` | Đã xuất PDF 16 trang (`python tests/make_report_pdf.py`) |
+| Ảnh Wireshark: UDP broadcast + bắt tay 3 bước TCP, kèm giải thích | `docs/img/udp_broadcast.png`, `tcp_handshake.png` | Đã chụp (Wireshark 4.6.4) & đưa vào báo cáo mục 7 |
 | Demo trực tiếp 10 phút, ≥ 2 máy | `docs/KE_HOACH.md` mục 8.2 | Nhóm diễn tập (đề yêu cầu demo trực tiếp, không phải video) |
 
 ## Tiến độ
 
 - [x] **M1** TCP echo + UDP gửi/nhận (`exercises/`)
-- [x] **M2** UDP discovery, `/list`, `/status` — đã chạy nhiều chương trình trên 1 máy; **2 máy thật: chưa thử**
+- [x] **M2** UDP discovery, `/list`, `/status` — đã kiểm chứng 1 máy và Windows 11 ↔ Ubuntu 26.04
 - [x] **M3** TCP chat hai chiều, `/leave`, nhiều người, unread
-- [x] **M4** Gõ dở mà tin vẫn đến; gửi file có tiến độ trong lúc chat
-- [ ] **M5** Xử lý lỗi và test đã xong; **còn: test 2 máy thật, ảnh Wireshark, đọc lại báo cáo, diễn tập demo**
+- [x] **M4** Gõ dở mà tin vẫn đến (`msvcrt` + `termios` qua `pty`); gửi file có tiến độ trong lúc chat
+- [x] **M5** Xử lý lỗi, 61 test tự động, ảnh Wireshark và báo cáo PDF 16 trang — **còn diễn tập 2 laptop vật lý (Windows ↔ macOS) + demo 10 phút**
 
 ## Hạn chế đã biết
 
-Dòng gõ dài hơn bề rộng cửa sổ, emoji (ký tự rộng) và phím mũi tên/Home/End chưa hỗ trợ; nhánh đọc phím Linux/macOS chưa chạy
-thử; "Done" khi gửi file nghĩa là đã đưa hết byte cho TCP. Danh sách đầy đủ: `docs/BAO_CAO.md` mục 9.
+Dòng gõ dài hơn bề rộng cửa sổ, emoji (ký tự rộng) và phím mũi tên/Home/End chưa hỗ trợ; nhánh `termios` trên macOS thật cần chạy kiểm chứng thêm; "Done" khi gửi file nghĩa là đã đưa hết byte cho TCP. Danh sách đầy đủ: `docs/BAO_CAO.md` mục 9.
 
 ## Làm việc nhóm với Git (cho người mới)
 

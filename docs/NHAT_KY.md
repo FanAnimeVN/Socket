@@ -39,8 +39,8 @@
 | Thí nghiệm | Kết quả quan sát được | Giải thích |
 |---|---|---|
 | Gửi tiếng Việt: `len(data)` so với số ký tự | "Xin chào": 8 ký tự, 9 byte (`wire_format.txt`) | UTF-8: ký tự có dấu chiếm nhiều byte |
-| `sendall` hai lần liền: server `recv` thấy mấy lần? |  |  |
-| Bỏ SO_REUSEADDR rồi mở 2 receiver UDP |  |  |
+| `sendall` hai lần liền: server `recv` thấy mấy lần? | Gửi `b"Hello"` rồi `b"World"`; `recv(4096)` nhận một lần `b"HelloWorld"` | TCP là luồng byte (byte stream), không giữ ranh giới thông điệp → cần framing |
+| Bỏ SO_REUSEADDR rồi mở 2 receiver UDP | Lỗi `OSError: [WinError 10048] Only one usage of each socket address` | Mặc định một cổng chỉ một socket bind → cần `SO_REUSEADDR` trước `bind()` để chạy nhiều instance trên 1 máy |
 | Broadcast tới 127.255.255.255 / 255.255.255.255 trên MỘT máy Windows 11 | Cả hai đều nhận được: các chương trình thấy nhau online | Broadcast gửi tới mọi socket đang nghe cổng 9999 trên máy |
-| Broadcast tới địa chỉ mạng con (ví dụ 192.168.1.255) |  |  |
-| Chạy trên 2 máy thật: nhận được broadcast không? |  |  |
+| Broadcast tới địa chỉ mạng con (ví dụ 192.168.1.255) | Windows 11 (`172.30.160.1`) ↔ Ubuntu 26.04 (`172.30.173.98`) dùng `--bcast 172.30.175.255` nhận đủ `HELLO` từ cả hai chiều | Máy có nhiều card ảo cần chỉ rõ địa chỉ broadcast của đúng phân đoạn mạng (`docs/evidence/two_hosts_test.txt`) |
+| Chạy trên 2 máy thật: nhận được broadcast không? | Đạt giữa 2 nút khác HĐH (`172.30.160.1` ↔ `172.30.173.98`), gửi file 5 MB SHA-256 trùng khớp (`71bed473...edbe`), bắt gói Wireshark `udp.port==9999` & TCP handshake | Cần diễn tập thêm 2 laptop qua hotspot điện thoại trước giờ demo |

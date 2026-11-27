@@ -1,0 +1,78 @@
+MINH CHUNG 2 NUT MANG KHAC HDH: Windows 11 (172.30.160.1) <-> Ubuntu 26.04 WSL2 (172.30.173.98)
+Broadcast: 172.30.175.255 | SHA-256 (5 MB): 71bed4737b28cc8463d56b18dc75419d338540db2c274654f82ef69c77d1edbe == 71bed4737b28cc8463d56b18dc75419d338540db2c274654f82ef69c77d1edbe (MATCH)
+Linux termios pty check: LINUX_TERMIOS_OK=True ([PtyPeer] ok linux termios -> redraw '> you can che' -> Backspace -> [PtyCon] you can cck UTF8)
+
+=== HUY (Windows 11 - 172.30.160.1:5000) ===
+[*] Checking that the name 'Huy' is free (3.5 s) ...
+[*] Listening on TCP port 5000
+[*] Broadcasting presence on UDP port 9999 (to 172.30.175.255)
+[*] Type /help for the list of commands
+[*] Ngoc is online
+[*] Phong is online
+  1. Ngoc   (172.30.173.98)  online
+  2. Phong  (172.30.173.98)  online
+[*] Your status is now away
+[*] Your status is now online
+[*] Connected to Ngoc (172.30.173.98:5000)
+[Huy] Xin chào Ngọc | test 2 máy
+[Ngoc] Đã nhận từ Ubuntu!
+[*] New message from Phong (1 unread)
+[*] Sending lanchat_5mb_test.bin (5.0 MB) ...
+[*] Sending lanchat_5mb_test.bin ... 10%
+[*] Sending lanchat_5mb_test.bin ... 20%
+[*] Sending lanchat_5mb_test.bin ... 30%
+[*] Sending lanchat_5mb_test.bin ... 40%
+[*] Sending lanchat_5mb_test.bin ... 50%
+[*] Sending lanchat_5mb_test.bin ... 60%
+[*] Sending lanchat_5mb_test.bin ... 70%
+[Huy] chat trong lúc gửi file 5MB
+[*] Sending lanchat_5mb_test.bin ... 80%
+[*] Sending lanchat_5mb_test.bin ... 90%
+[*] Sending lanchat_5mb_test.bin (5.0 MB) ... 100%  Done.
+[!] Unknown command: /foo
+Commands (text without / is sent as a chat message):
+  /list                  show online users
+  /chat <name|number>    open a chat with a user
+  /send <file>           send a file to the current chat partner
+  /leave                 close the current chat
+  /status <online|away>  change your status
+  /help                  show this help
+  /quit                  exit the program
+[!] File not found: no_such_file.xyz
+[!] No online user 'Nobody'. Type /list to see who is online.
+[!] You cannot chat with yourself.
+[*] Phong disconnected (connection lost).
+[*] Phong went offline
+[!] No online user 'Phong'. Type /list to see who is online.
+[*] Left the chat with Ngoc.
+[*] Bye!
+
+=== NGOC (Ubuntu 26.04 - 172.30.173.98:5000) ===
+[*] Checking that the name 'Ngoc' is free (3.5 s) ...
+[*] Phong is online
+[*] Listening on TCP port 5000
+[*] Broadcasting presence on UDP port 9999 (to 172.30.175.255)
+[*] Type /help for the list of commands
+[*] Huy is online
+[*] Huy is now away
+[*] Huy is now online
+[*] New message from Huy (1 unread)
+[*] Switched to Huy
+[*] 1 unread:
+[Huy] Xin chào Ngọc | test 2 máy
+[Ngoc] Đã nhận từ Ubuntu!
+[*] Receiving lanchat_5mb_test.bin (5.0 MB) from Huy ...
+[*] Receiving lanchat_5mb_test.bin ... 11%
+[*] Receiving lanchat_5mb_test.bin ... 21%
+[Huy] chat trong lúc gửi file 5MB
+[*] Receiving lanchat_5mb_test.bin ... 31%
+[*] Receiving lanchat_5mb_test.bin ... 41%
+[*] Receiving lanchat_5mb_test.bin ... 51%
+[*] Receiving lanchat_5mb_test.bin ... 61%
+[*] Receiving lanchat_5mb_test.bin ... 71%
+[*] Receiving lanchat_5mb_test.bin ... 81%
+[*] Receiving lanchat_5mb_test.bin ... 91%
+[*] Received lanchat_5mb_test.bin (5.0 MB) from Huy - saved in downloads/
+[*] Phong went offline
+[*] Huy left the chat. Chat closed.
+[*] Bye!

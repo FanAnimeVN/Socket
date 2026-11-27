@@ -1,240 +1,251 @@
-# BÁO CÁO ĐỒ ÁN SOCKET — LAN CHAT & FILE SHARING
+## Bảng thông tin thành viên
 
-**Nhóm:** Lê Nhật Huy · Trần Nguyễn Hồng Ngọc · Trịnh Minh Phong
-**Công nghệ:** Python 3.11, chỉ dùng thư viện chuẩn (socket, threading, argparse, os, sys, time) — giao tiếp bằng Socket API gốc của hệ điều hành.
-**Môi trường kiểm thử:** Windows 11, nhiều chương trình chạy trên cùng một máy (giao diện loopback). Phần kiểm thử trên hai máy thật và ảnh Wireshark được ghi rõ ở mục 7.
+| MSSV | Họ và tên | Đóng góp | Tỷ lệ đóng góp | Chữ ký |
+|:---:|---|---|---:|:---:|
+| 24127102 | Trịnh Minh Phong | Giao diện console vẽ lại dòng nhập (`ui.py`), truyền tập tin (`filetransfer.py`) | 100% | ![Chữ ký Trịnh Minh Phong](img/signatures/sig_24127102_phong.png) |
+| 25127198 | Lê Nhật Huy | Giao thức & framing (`protocol.py`), chat TCP (`tcp_chat.py`), điều phối (`lanchat.py`), tổng hợp báo cáo | 100% | ![Chữ ký Lê Nhật Huy](img/signatures/sig_25127198_huy.png) |
+| 25127216 | Trần Nguyễn Hồng Ngọc | Phát hiện peer UDP (`discovery.py`), ma trận kiểm thử, hướng dẫn Wireshark & tài liệu | 100% | ![Chữ ký Trần Nguyễn Hồng Ngọc](img/signatures/sig_25127216_ngoc.png) |
 
-> **Tình trạng minh chứng (cập nhật khi nộp):** đã có — 61 kiểm thử tự động, phiên chạy 3 chương trình thật, byte thật trên dây, kiểm tra trên console Windows thật.
-> **Chưa có — nhóm phải làm trên máy thật:** ảnh Wireshark (UDP broadcast, bắt tay 3 bước TCP) và kiểm thử trên 2 máy thật (mục 7).
+<!-- pagebreak -->
 
----
+<!-- toc -->
 
-## 1. Giới thiệu và mục tiêu
+<!-- pagebreak -->
 
-Chương trình là ứng dụng chat ngang hàng (peer-to-peer) chạy trong console. Mọi người dùng chạy cùng một chương trình; chương trình tự phát hiện những người khác trong mạng LAN, hiển thị ai đang online, cho phép chọn một người để chat và gửi file cho họ. Hai giao thức tầng giao vận được dùng đúng sở trường của mỗi loại:
+## Thông tin chung
 
-| Giao thức | Dùng cho | Lý do chọn |
+#### Môi trường thực hiện
+
+| Thành phần | Giá trị dùng trong toàn bộ đồ án |
+|---|---|
+| Ngôn ngữ & thư viện | Python 3.11.9, chỉ dùng thư viện chuẩn (`socket`, `threading`, `argparse`, `os`, `sys`, `time`, `msvcrt`/`termios`), gọi trực tiếp Socket API gốc |
+| Nút Windows 11 | Windows 11 (`172.30.160.1`), chạy `lanchat.py` chế độ console thật (`msvcrt.getwch()`) |
+| Nút Linux (WSL 2) | Ubuntu 26.04 LTS (`172.30.173.98`), chạy `lanchat.py` kiểm chứng nhánh `termios` qua `pty` |
+| Phân đoạn mạng thử nghiệm | Subnet `172.30.160.0/20`, địa chỉ broadcast `172.30.175.255`, cổng UDP `9999`, cổng TCP `5000`/`5002` |
+| Công cụ bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
+| Kiểm thử & minh chứng | 61 kiểm thử tự động đạt 100% (27/11/2026), kiểm thử console thật và đối chiếu byte trên dây trong `docs/evidence/` |
+
+#### Quy ước đọc báo cáo
+
+- Tài liệu trình bày thiết kế kỹ thuật, phân tích giao thức và minh chứng thực nghiệm (không trích mã nguồn theo quy chuẩn báo cáo).
+- Các **khung đỏ đánh số** trên hình ảnh (`Hình X – ô Y`) tương ứng trực tiếp với phần giải thích chi tiết trong văn bản.
+- **Khuyến nghị trước giờ chấm trực tiếp:** Diễn tập nhanh trên 2 laptop vật lý cùng hotspot điện thoại để kiểm tra Windows Firewall thực địa.
+
+<!-- pagebreak -->
+
+## 1. Giới thiệu và đối chiếu yêu cầu
+
+### 1.1 Bối cảnh và lựa chọn giao thức UDP/TCP
+
+Đồ án xây dựng ứng dụng **LAN Chat & File Sharing** hoạt động theo mô hình ngang hàng (peer-to-peer) trên giao diện dòng lệnh (console). Mọi người dùng chạy cùng một chương trình; hệ thống tự động phát hiện các thành viên trong mạng nội bộ, cập nhật trạng thái `online`/`away`, cho phép mở hội thoại TCP song song với nhiều người và truyền tập tin dung lượng lớn mà không làm gián đoạn luồng chat. Hai giao thức tầng giao vận được phối hợp theo đúng đặc tính kỹ thuật của từng tác vụ:
+
+| Giao thức | Nhiệm vụ trong hệ thống | Lý do lựa chọn |
 |---|---|---|
-| UDP | Phát hiện người dùng và trạng thái online/away | Nhanh, không cần kết nối, gửi broadcast được; mất một gói không sao vì 3 giây sau có gói mới |
-| TCP | Chat và truyền file | Tin cậy, đúng thứ tự, không được mất byte nào |
+| UDP (`SOCK_DGRAM`) | Phát hiện peer và trạng thái `online`/`away` | Không cần thiết lập kết nối, hỗ trợ gửi broadcast tới toàn mạng con trên cổng `9999`; mất một datagram không ảnh hưởng vì chu kỳ lặp lại mỗi 3 giây. |
+| TCP (`SOCK_STREAM`) | Chat văn bản và truyền tập tin nhị phân | Bảo đảm tin cậy, đúng thứ tự byte, không mất mát hay trùng lặp dữ liệu nhờ cơ chế xác nhận và kiểm soát luồng. |
 
-**Bảng đối chiếu yêu cầu của đề với cách đáp ứng**
+### 1.2 Đối chiếu yêu cầu đề bài
 
-| Yêu cầu của đề | Cách đáp ứng | Minh chứng |
+| Yêu cầu đề bài | Giải pháp hiện thực | Minh chứng |
 |---|---|---|
-| Phát broadcast mỗi 3 giây, danh sách online, timeout 10 giây, thông báo vào/ra | Thread phát và thread nghe UDP (mục 5.1) | Hình 8, test đầu-cuối "went offline" |
-| Trạng thái online/away qua UDP | Trạng thái nằm trong gói HELLO, gửi ngay khi đổi | Hình 8; test "is now away" |
-| Chat TCP, nhiều peer, tin của người khác thành "unread" | Mỗi kết nối một thread nhận; kho dữ liệu có khóa (mục 5.2) | Hình 8; test unread |
-| Gửi file có tiến độ %, lưu vào thư mục downloads, chat vẫn chạy | Kết nối TCP riêng, thread riêng (mục 5.4) | Hình 7; so sánh mã băm SHA-256 |
-| Tin đến không phá dòng đang gõ | Xóa dòng nhập, in tin, vẽ lại dòng nhập (mục 5.3) | Hình 5, Hình 6 |
-| Giao thức tự thiết kế, có framing | Bốn frame HI, MSG, FILE, BYE và gói HELLO (mục 4) | Hình 3, Hình 9 |
-| Xử lý lỗi: ngắt kết nối, offline, file lỗi, lệnh sai | Bảng ở mục 5.5 | Bảng 6.3 |
+| Quảng bá UDP mỗi 3s, timeout 10s, thông báo vào/ra | Luồng phát `HELLO` và luồng nghe `recvfrom` giới hạn 1s (`discovery.py`) | Hình 7 – ô 3, test đầu-cuối |
+| Trạng thái `online` / `away` qua UDP | Trường trạng thái nằm trong gói `HELLO`, đánh thức gửi ngay khi đổi | Hình 7, `session_TestA.txt` |
+| Chat TCP đa peer, đếm tin chưa đọc (`unread`) | Mỗi kết nối TCP 1 luồng nhận; kho trạng thái khóa đồng bộ | Hình 7 – ô 1, ô 2 |
+| Gửi file có tiến độ %, lưu `downloads/`, chat vẫn chạy | Kết nối TCP riêng + luồng `file-sender` đọc khối 64 KB | Hình 6, so khớp SHA-256 |
+| Tin đến không làm vỡ dòng đang gõ dở | Đọc từng phím vào bộ đệm; khóa màn hình xóa-in-vẽ lại | Hình 5 – ô 1, ô 2, ô 3 |
+| Giao thức tự thiết kế, xử lý stream framing | Gói `HELLO` và 4 frame `HI`, `MSG`, `FILE`, `BYE` theo số byte | Hình 3, Hình 7 – ô 4, ô 5 |
+| Lệnh dòng lệnh chuẩn (`/list`, `/chat`, `/send`, `/leave`, `/status`, `/help`, `/quit`) | Bộ điều phối bảng lệnh tập trung tại `lanchat.py` | Hình 7, `session_TestA.txt` |
+
+<!-- pagebreak -->
 
 ## 2. Kiến trúc tổng thể
 
-![Hình 1. Kiến trúc tổng thể](img/hinh1_kien_truc.svg)
+### 2.1 Tổ chức phân tầng 8 module
 
-*Hình 1. Kiến trúc tổng thể: mỗi hộp là một file, mỗi file đảm nhiệm đúng một việc. Mũi tên chỉ chiều gọi.*
+Chương trình được tổ chức theo kiến trúc phân tầng phẳng gồm **8 module** (tổng 1.464 dòng gồm khoảng 880 dòng mã lệnh và 585 dòng chú thích tài liệu; tệp dài nhất 240 dòng). Mỗi module đảm nhiệm một trách nhiệm duy nhất và chỉ gọi xuống các tầng phụ thuộc thấp hơn, tuyệt đối không gọi ngược hoặc tạo phụ thuộc vòng.
 
-Chương trình gồm 8 file (tổng 1464 dòng, trong đó khoảng 880 dòng lệnh và 585 dòng chú thích; file dài nhất 240 dòng):
+![Hình 1. Kiến trúc phân tầng 8 module và hướng phụ thuộc tới Socket API](img/hinh1_kien_truc.png)
 
-| Module | Trách nhiệm duy nhất |
-|---|---|
-| lanchat | Điểm vào: đọc tham số, khởi động các thread, bảng lệnh |
-| config | Hằng số: cổng 9999, chu kỳ 3 giây, timeout 10 giây, kích thước khối 64 KB |
-| state | Dữ liệu dùng chung giữa các thread và khóa bảo vệ chúng |
-| protocol | Khung tin TCP, đọc đúng N byte, mở và đóng kết nối |
-| discovery | UDP: phát và nghe HELLO, danh sách online, trạng thái |
-| tcp_chat | TCP chat: nhận kết nối, nhận tin, mở chat, gửi tin, rời chat |
-| filetransfer | Gửi và nhận file, tiến độ, tên file an toàn |
-| ui | Dòng nhập ở cuối màn hình, in tin phía trên, đọc từng phím |
+*Hình 1. Kiến trúc phân tầng 8 module: giao diện và điều phối nằm ở tầng trên, nghiệp vụ mạng ở tầng giữa, giao thức và kho dữ liệu có khóa ở tầng nền.*
 
-Nguyên tắc thiết kế: các tầng chỉ gọi xuống, không gọi ngược (giao diện và điều phối gọi chức năng; chức năng gọi giao thức và dữ liệu); một file một việc để dễ đọc, dễ giải thích và dễ kiểm thử riêng từng phần.
+### 2.2 Vai trò và chiều phụ thuộc giữa các module
 
-## 3. Mô hình thread và đồng bộ
-
-![Hình 2. Mô hình thread](img/hinh2_mo_hinh_thread.svg)
-
-*Hình 2. Các thread, thứ chúng đang chờ, việc chúng làm và khóa chúng dùng.*
-
-Mỗi thread chờ một loại sự kiện khác nhau nên không thread nào chặn thread nào. Điểm mấu chốt của yêu cầu "nhận tin bất cứ lúc nào": lời gọi nhận dữ liệu của TCP là lời gọi chặn, nên mỗi kết nối phải có thread nhận riêng; nếu dùng chung một thread thì một người im lặng sẽ làm kẹt mọi người khác. Việc gửi file chạy ở thread riêng để thread chính vẫn nhận phím và hiển thị tin.
-
-**Dữ liệu dùng chung và khóa.** Có đúng hai khóa trong toàn chương trình:
-
-| Khóa | Bảo vệ | Các thread tranh chấp |
+| Module | Vai trò duy nhất | Phụ thuộc cho phép |
 |---|---|---|
-| Khóa dữ liệu (module state) | Tên mình, danh sách người online, kết nối chat, người đang chat cùng, số tin chưa đọc, lịch sử | Thread nghe UDP và các thread nhận tin ghi; thread chính đọc và ghi; thread gửi file đọc |
-| Khóa màn hình (module ui) | Màn hình và chữ đang gõ dở | Mọi thread khi in ra |
+| `lanchat.py` | Điểm vào CLI (`--name`, `--port`, `--bcast`), khởi động luồng và bảng lệnh | Toàn bộ 7 module còn lại |
+| `ui.py` | Quản lý console: đọc từng phím, giữ bộ đệm dòng nhập, khóa màn hình | Độc lập (chỉ gọi thư viện chuẩn) |
+| `discovery.py` | Quảng bá và lắng nghe gói UDP `HELLO`, kiểm tra trùng tên 3,5 giây | `config`, `state`, `ui` |
+| `tcp_chat.py` | Cổng lắng nghe TCP, chấp nhận kết nối, luồng nhận tin, `/chat`, `/leave` | `config`, `filetransfer`, `protocol`, `state`, `ui` |
+| `filetransfer.py` | Gửi/nhận file qua kết nối TCP riêng, báo tiến độ 10%, làm sạch tên file | `config`, `protocol`, `state`, `ui` |
+| `protocol.py` | Đọc/ghi frame `HI`, `MSG`, `FILE`, `BYE`; vòng lặp `recv_exact` và `recv_until` | `config` |
+| `state.py` | Lưu trữ dùng chung giữa các luồng (`peers`, `connections`, `unread`, `history`) | `config` |
+| `config.py` | Tập trung hằng số hệ thống (cổng UDP `9999`, chu kỳ `3s`, timeout `10s`, khối `64 KB`) | Không phụ thuộc |
 
-**Ba quy tắc chống deadlock** (khóa của Python không cho phép một thread xin lại khóa mà nó đang giữ):
-1. Các hàm của kho dữ liệu tự lấy và tự nhả khóa, không in ra màn hình và không gọi lẫn nhau khi đang giữ khóa.
-2. Hai khóa không bao giờ bị giữ cùng lúc: dữ liệu được sửa trong khóa dữ liệu, ra khỏi khóa rồi mới in (xin khóa màn hình).
-3. Khi người dùng bấm Enter, chương trình chỉ lấy dòng chữ ra trong khóa màn hình, nhả khóa rồi mới chạy lệnh. Nếu chạy lệnh khi còn giữ khóa, lệnh cần in ra sẽ xin lại khóa và treo vĩnh viễn.
+<!-- pagebreak -->
 
-Kho dữ liệu luôn trả về bản sao, nên thread bên ngoài duyệt danh sách thoải mái dù thread khác đang sửa. Một cờ dừng dùng chung được bật khi người dùng thoát; mọi thread nền đều là daemon và tự thoát ở vòng lặp kế tiếp.
+## 3. Mô hình luồng và đồng bộ
+
+### 3.1 Phân tách 6 loại luồng xử lý song song
+
+Vì thao tác nhập phím và thao tác `recv()` trên socket TCP đều là lời gọi chặn (blocking), hệ thống tách thành 6 loại luồng chạy song song (tương ứng mục 5.1 và bản cập nhật ngày 09/11/2026 của đề bài: *TCP receiver — one per connection*).
+
+![Hình 2. Mô hình 6 luồng xử lý song song và ranh giới chống deadlock hai khóa](img/hinh2_mo_hinh_thread.png)
+
+*Hình 2. Quan hệ giữa các luồng, hai khóa không lồng nhau (`state._lock`, `ui._screen_lock`) và vùng tài nguyên được bảo vệ.*
+
+| Luồng | Số lượng | Sự kiện chờ | Trách nhiệm chính |
+|---|---|---|---|
+| `Main` | 1 | Phím bấm từ bàn phím | Đọc phím vào bộ đệm, thực thi lệnh khi nhấn Enter, gửi frame `MSG` và `BYE` |
+| `udp-broadcaster` | 1 (daemon) | Đồng hồ 3s hoặc `Event` | Gửi datagram `HELLO` tới địa chỉ broadcast cổng `9999`; đánh thức gửi ngay khi đổi `/status` |
+| `udp-listener` | 1 (daemon) | Datagram UDP (tối đa 1s) | Phân tích `HELLO`, cập nhật `peers`, dọn peer im lặng quá 10s, báo online/offline |
+| `tcp-acceptor` | 1 (daemon) | `accept()` trên cổng TCP | Tiếp nhận kết nối TCP mới và khởi tạo một luồng `tcp-receiver` riêng |
+| `tcp-receiver` / `chat-receiver` | 1 / kết nối | `recv()` trên socket kết nối | Đọc frame `HI` để phân loại: kết nối `chat` thì vòng lặp nhận tin; kết nối `file` thì lưu tập tin |
+| `file-sender` | 1 / lần gửi | Đọc đĩa & gửi qua TCP | Mở kết nối TCP riêng, đọc từng khối 64 KB gửi đi và báo tiến độ mà không chặn chat |
+
+### 3.2 Quy tắc chống deadlock với hai khóa độc lập
+
+Do `threading.Lock` chuẩn của Python không cho phép một luồng xin lại khóa mà chính nó đang giữ (non-reentrant), chương trình áp dụng ba nguyên tắc bất biến được minh họa ở đường ranh giới đỏ trong Hình 2: (1) mọi hàm trong `state.py` tự lấy/nhả `state._lock`, không in ra màn hình và không gọi lẫn nhau khi đang giữ khóa; (2) hai khóa `state._lock` và `ui._screen_lock` không bao giờ bị giữ đồng thời; (3) khi người dùng nhấn Enter, `ui.py` chỉ trích dòng chữ ra trong khóa màn hình rồi nhả khóa ngay trước khi gọi `handle_line()`. Toàn bộ các luồng nền đều là `daemon=True` và kiểm tra cờ dừng chung khi `/quit`.
+
+<!-- pagebreak -->
 
 ## 4. Thiết kế giao thức
 
-![Hình 3. Định dạng gói tin](img/hinh3_giao_thuc.svg)
+### 4.1 Gói quảng bá UDP và 4 loại frame TCP
 
-*Hình 3. Gói UDP HELLO và bốn frame TCP.*
+TCP truyền dữ liệu dưới dạng dòng byte liên tục (byte stream) không có ranh giới gói tin: hai lần gọi gửi liên tiếp có thể gộp thành một lần đọc (như đã kiểm chứng thực nghiệm ở mục 6), hoặc một thông điệp dài có thể bị phân mảnh qua nhiều lần `recv()`. Do đó tầng ứng dụng định nghĩa gói quảng bá UDP và 4 loại frame TCP phân tách trường bằng dấu gạch đứng `|`.
 
-### 4.1 UDP: gói HELLO
-Một datagram văn bản gồm bốn trường ngăn cách bằng dấu gạch đứng: loại gói, tên, cổng TCP, trạng thái (ví dụ HELLO|Quan|5000|online, dài 22 byte). Địa chỉ IP của người gửi lấy từ chính datagram nên không cần nằm trong gói. Quy tắc bên nhận: bỏ qua gói sai định dạng, bỏ qua gói do chính mình phát, và coi một người là offline nếu 10 giây không nghe thấy họ. Tên phải duy nhất; để bảo đảm, lúc khởi động chương trình nghe 3,5 giây (lâu hơn chu kỳ 3 giây của mọi peer) trước khi tự phát; nếu nghe thấy tên của mình thì từ chối khởi động.
+![Hình 3. Cấu trúc gói UDP HELLO, 4 frame TCP và bảng giải mã từng byte UTF-8](img/hinh3_giao_thuc.png)
 
-### 4.2 TCP: framing
-TCP là dòng byte không có ranh giới tin nhắn: hai lần gửi liền nhau có thể được nhận thành một lần, hoặc một lần gửi bị chia làm nhiều lần nhận. Vì vậy mọi frame bắt đầu bằng header cho biết loại và độ dài, bên nhận đọc đúng số byte đó. Bốn frame được dùng:
+*Hình 3. Đặc tả gói UDP `HELLO`, định dạng 4 frame TCP và cấu trúc từng byte thực tế của chuỗi `MSG|9|Xin chào`.*
 
-| Frame | Định dạng | Ý nghĩa |
+**Hai quyết định thiết kế trọng tâm:**
+1. **Độ dài tính bằng byte UTF-8 thay vì số ký tự:** Chuỗi `"Xin chào"` gồm 8 ký tự nhưng chiếm **9 byte** do ký tự `'à'` mã hóa thành 2 byte `c3 a0` (Hình 3 – phần C). Nếu header ghi số ký tự (`8`), bên nhận đọc thiếu 1 byte và làm sai lệch toàn bộ các frame phía sau trên cùng luồng TCP.
+2. **Bổ sung trường `kind` (`chat` hoặc `file`) trong frame `HI`:** So với mẫu gợi ý của đề bài, nhóm thêm trường phân loại kết nối ngay tại frame đầu tiên. Khi luồng `tcp-acceptor` nhận một kết nối mới từ địa chỉ IP của đối phương (với cổng nguồn ngẫu nhiên), trường `kind` cho biết chính xác kết nối này phục vụ hội thoại hay truyền tập tin riêng biệt, tránh tình trạng kết nối gửi file ghi đè lên kết nối chat đang mở.
+
+<!-- pagebreak -->
+
+### 4.2 Luồng trao đổi 5 pha và đọc frame an toàn
+
+![Hình 4. Biểu đồ tuần tự 5 pha hoạt động giữa Peer A và Peer B](img/hinh4_luong_hoat_dong.png)
+
+*Hình 4. Luồng trao đổi đầy đủ từ phát hiện ngang hàng (UDP), bắt tay 3 bước TCP, chat hai chiều, truyền tập tin song song tới đóng kết nối.*
+
+**Cách bên nhận đọc frame an toàn (`protocol.read_frame`):** Bên nhận đọc từng byte đến dấu `|` đầu tiên bằng `recv_until` để xác định loại frame, đọc tiếp các trường văn bản/số của header (giới hạn tối đa 1.024 byte chống tràn bộ nhớ), sau đó dùng vòng lặp `recv_exact(sock, length)` đọc đủ chính xác số byte đã khai báo (tối đa 1 MB với tin nhắn; phần nội dung tin được phép chứa ký tự `|` vì đọc theo độ dài). Với frame `FILE`, header chỉ dừng ở dấu `|` sau kích thước để `filetransfer.receive_file` đọc trực tiếp từng khối ghi xuống đĩa.
+
+| Tình huống lỗi giao thức | Bên phát hiện | Cơ chế xử lý |
 |---|---|---|
-| Giới thiệu | HI, tên người gửi, kiểu kết nối | Frame đầu tiên của mọi kết nối. Kiểu là "chat" hoặc "file" |
-| Tin nhắn | MSG, độ dài, nội dung | Độ dài là số BYTE của nội dung UTF-8 |
-| File | FILE, tên file, kích thước, rồi các byte của file | Chỉ chứa tên file, không có đường dẫn |
-| Kết thúc | BYE | Rời chat lịch sự |
+| Header vượt quá 1.024 byte, `length` không phải số, loại frame lạ, `MSG` > 1 MB | Bên nhận | Ném `ValueError`, đóng riêng kết nối lỗi, tiến trình chính tiếp tục chạy |
+| Kết nối TCP mới không gửi frame `HI` trong 5 giây | `tcp-acceptor` | Timeout và đóng socket ngay để tránh treo luồng nền |
+| Nhận file mà 30 giây không nhận thêm byte nào hoặc bị ngắt giữa chừng | `receive_file` | Đóng luồng ghi, **xóa ngay tệp dở dang**, thông báo lỗi lên console |
+| Đối phương mở kết nối `chat` mới trong khi vẫn còn kết nối cũ cùng tên | `tcp_chat` | Kết nối mới thay thế kết nối cũ; đóng kết nối cũ âm thầm (không báo lỗi giả) |
 
-Cách đọc: đọc từng byte đến dấu gạch đứng đầu tiên để biết loại frame; đọc tiếp các trường của header; với tin nhắn và file thì lặp đọc cho đến khi đủ đúng số byte đã khai báo. Header chỉ dài vài chục byte nên đọc từng byte không đáng kể, đổi lại không bao giờ đọc lẹm sang dữ liệu phía sau.
+<!-- pagebreak -->
 
-**Hai quyết định thiết kế đáng chú ý.**
-- *Độ dài tính bằng byte, không phải ký tự.* "Xin chào" có 8 ký tự nhưng 9 byte vì chữ "à" chiếm hai byte trong UTF-8. Đã kiểm chứng bằng byte thật bắt được trên dây: frame là MSG|9|Xin chào (xem Hình 9). Nếu ghi 8, bên nhận đọc thiếu một byte và toàn bộ frame sau đó bị lệch.
-- *Frame HI có thêm trường kiểu kết nối* (khác mẫu của đề). Máy nhận chỉ thấy địa chỉ và cổng tạm của người gọi, không biết họ là ai và muốn chat hay gửi file. Nếu không có trường này, một kết nối gửi file có thể bị nhầm là kết nối chat và đè lên kết nối chat thật.
+## 5. Chi tiết hiện thực các chức năng
 
-![Hình 4. Luồng hoạt động giữa hai máy](img/hinh4_luong_hoat_dong.svg)
+### 5.1 Phát hiện peer và trạng thái (UDP)
+Luồng phát gửi gói `HELLO|<tên>|<cổng_tcp>|<trạng_thái>` tới địa chỉ broadcast cổng `9999` mỗi 3 giây. Luồng nghe đặt `settimeout(1.0)` trên `recvfrom()` để cứ sau tối đa 1 giây dù mạng im lặng vẫn thực hiện kiểm tra dọn những peer không gửi tin quá 10 giây và báo `went offline`. Để chạy nhiều tiến trình trên một máy, socket nghe bật `SO_REUSEADDR` (và `SO_REUSEPORT` nếu hệ điều hành hỗ trợ) trước khi `bind("", 9999)`. Do danh sách peer có thể cùng IP khi thử nghiệm trên một máy, hệ thống dùng tên hiển thị làm khóa duy nhất: trước khi bắt đầu phát, hàm `find_name_owner` lắng nghe 3,5 giây (lớn hơn chu kỳ 3 giây của mọi peer); nếu thấy tên trùng sẽ từ chối khởi động kèm địa chỉ IP đang giữ tên.
 
-*Hình 4. Luồng hoạt động: phát hiện bằng UDP, bắt tay 3 bước, chat hai chiều, gửi file bằng kết nối riêng, rời chat.*
+### 5.2 Chat TCP đa kết nối và hàng đợi tin chưa đọc
+Mỗi cặp người dùng duy trì tối đa một kết nối chat hai chiều, cho phép gửi và nhận độc lập. Khi chuyển sang trò chuyện với người khác bằng `/chat <tên|số>`, kết nối cũ vẫn được giữ nguyên trong `state.connections`: tin nhắn đến từ người không phải đối tác hiện tại được lưu vào hàng đợi `unread`, đồng thời hiển thị thông báo kèm số tin chưa đọc. Khi người dùng quay lại `/chat` với họ, các tin chưa đọc được in bù theo thứ tự rồi đặt lại bộ đếm về 0. Để tránh hai luồng cùng gọi `sendall()` làm trộn byte, toàn bộ frame `MSG` và `BYE` đều chỉ do luồng chính gửi đi. Khi chủ động `/leave`, chương trình gỡ kết nối khỏi `state` trước rồi mới gọi `shutdown(SHUT_RDWR)` và `close()`, giúp luồng nhận phân biệt được thao tác đóng chủ ý với sự cố đứt mạng.
 
-### 4.3 Xử lý lỗi theo giao thức
-| Tình huống | Bên phát hiện | Cách xử lý |
-|---|---|---|
-| Header sai, độ dài không phải số, loại frame lạ, độ dài quá lớn (quá 1 MB) | Bên nhận | Từ chối frame, đóng kết nối đó, chương trình vẫn chạy |
-| Kết nối mới không gửi HI trong 5 giây | Máy nhận | Đóng kết nối (chống kết nối rác chiếm thread) |
-| Đối phương đóng hoặc mất kết nối giữa chat | Thread nhận | Báo "disconnected", gỡ kết nối, nếu là người đang chat cùng thì kết thúc chat |
-| Nhận file mà 30 giây không có byte nào, hoặc người gửi đóng sớm | Máy nhận | Xóa file dở và báo lỗi |
-| Kết nối chat mới đến khi đã có kết nối cũ cùng tên | Máy nhận | Kết nối mới thay kết nối cũ (kết nối cũ thường đã chết do đối phương khởi động lại) |
+### 5.3 Giao diện console: giữ nguyên chữ gõ dở khi có tin đến
+Thay vì dùng thư viện ngoài, nhóm chọn phương án đọc từng phím (`msvcrt.getwch()` trên Windows, `termios` trên Linux/macOS) lưu vào bộ đệm riêng. Khi có thông báo hoặc tin nhắn mới từ luồng nền, hàm `ui.show_message()` giữ `ui._screen_lock` và thực hiện tuần tự 3 bước: (1) xóa dòng nhập hiện tại bằng `\r\033[K`, (2) in dòng tin mới và xuống dòng, (3) vẽ lại dấu nhắc `> ` cùng toàn bộ chữ trong bộ đệm. Phím Backspace vẽ lại cả dòng nên hoạt động chính xác với ký tự tiếng Việt có dấu. Khi đầu vào là pipe (phục vụ kiểm thử tự động), UI chuyển sang chế độ đọc dòng bỏ qua mã ANSI.
 
-## 5. Chi tiết các chức năng
+![Hình 5. Cơ chế 3 bước vẽ lại dòng nhập và minh chứng trên console Windows thật](img/hinh5_console_redraw.png)
 
-### 5.1 Phát hiện người dùng và trạng thái (UDP)
-Hai thread: thread phát chờ đồng hồ 3 giây rồi gửi gói HELLO tới địa chỉ broadcast cổng 9999; thread nghe chờ gói UDP tối đa 1 giây mỗi lần. Giới hạn 1 giây là có chủ đích: nếu chờ vô hạn thì khi không ai gửi gì, bước dọn những người im quá 10 giây sẽ không bao giờ chạy. Người mới xuất hiện được báo "is online", người biến mất báo "went offline", người đổi trạng thái báo "is now away". Khi người dùng đổi trạng thái, thread phát được đánh thức để gửi ngay, người khác không phải chờ tối đa 3 giây. Nhiều chương trình trên cùng một máy cùng nghe cổng 9999 nhờ bật tùy chọn dùng chung cổng trước khi gắn cổng; muốn gửi tới địa chỉ broadcast phải bật quyền broadcast cho socket. Danh sách được sắp theo tên nên số thứ tự trong lệnh danh sách và lệnh mở chat luôn khớp nhau.
+*Hình 5. Phía trên: chu trình 3 bước xóa-in-vẽ lại. Phía dưới: ảnh kết quả đọc từ bộ đệm màn hình console Windows thật khi tin đến giữa lúc đang gõ `"you can che"` (ô 1, ô 2) và sau khi nhấn Backspace sửa bằng tiếng Việt (ô 3).*
 
-### 5.2 Chat TCP với nhiều người
-Mỗi cặp người có một kết nối chat duy nhất, đi hai chiều; cả bên gọi và bên nhận đều có thread nhận riêng. Người dùng mở chat theo tên hoặc theo số trong danh sách. Chuyển sang người khác không đóng kết nối cũ: tin của họ vẫn đến ngầm và được đếm. Tin của người không phải người đang chat cùng được lưu lại và hiện thông báo kèm số tin chưa đọc; khi mở chat với họ, các tin này được in lại rồi bộ đếm về 0 (Hình 8). Mọi lần gửi trên một socket chat đều do thread chính thực hiện, nên byte của hai frame không bao giờ trộn lẫn. Khi rời chat, chương trình gỡ kết nối khỏi kho dữ liệu trước rồi mới đóng socket, để thread nhận biết đây là chủ ý và không báo "mất kết nối" sai.
+<!-- pagebreak -->
 
-### 5.3 Giao diện console: gõ dở mà tin vẫn đến
-![Hình 5. Ba bước vẽ lại dòng nhập](img/hinh5_ve_lai_dong_nhap.svg)
+### 5.4 Truyền tập tin song song qua kết nối TCP riêng
+Lệnh `/send <file>` khởi tạo một luồng `file-sender` riêng biệt mở kết nối TCP mới gửi `HI|<tên>|file|` kèm `FILE|<tên_file>|<kích_thước>|`, sau đó đọc tuần tự từng khối 64 KB từ đĩa để không tiêu tốn RAM với tệp lớn. Tiến độ chỉ in mỗi mốc 10% qua `show_message()` nhằm tránh làm trôi màn hình chat. Phía nhận lọc bỏ đường dẫn cha (`os.path.basename`), thay thế ký tự cấm của Windows và tên thiết bị dành riêng (`CON`, `NUL`, ...), mở tệp ở chế độ tạo mới độc quyền (`"xb"`) để tự động đánh số `tên(1).đuôi` nếu trùng tên mà không bao giờ ghi đè dữ liệu cũ. Nếu kết nối đứt hoặc thiếu byte so với `<kích_thước>`, tệp dở dang được xóa ngay lập tức.
 
-*Hình 5. Cơ chế giả lập "khung nhập" trong console.*
+![Hình 6. Truyền tập tin 3 MB song song với chat trên hai tiến trình thật](img/hinh6_gui_file.png)
 
-Console không có vùng riêng, nên dòng cuối màn hình luôn là dòng nhập và phần trên là lịch sử. Chương trình đọc từng phím (không đợi Enter) và nhớ chữ đang gõ trong một bộ đệm. Khi có tin đến, thread nhận làm ba bước trong khóa màn hình: xóa dòng nhập hiện tại, in tin rồi xuống dòng, vẽ lại dấu nhắc cùng chữ đang gõ dở. Phím Backspace vẽ lại cả dòng nên đúng cả với ký tự rộng. Phím mũi tên và phím chức năng bị bỏ qua. Chế độ không tương tác (đầu vào là pipe) bỏ mã điều khiển và đọc từng dòng, dùng cho kiểm thử tự động.
+*Hình 6. Truyền tệp 3,0 MB từ `TestA` sang `TestB`: tin nhắn chat `"chat during transfer"` đi qua bình thường trong khi tiến độ được cập nhật mỗi 10% (ô 1, ô 2) và bên nhận lưu an toàn vào `downloads/` (ô 3).*
 
-![Hình 6. Màn hình console Windows thật](img/hinh6_console_that.svg)
+### 5.5 Tổng hợp xử lý lỗi và ổn định
+Mọi ngoại lệ mạng (`ConnectionError`, `TimeoutError`, `OSError`) đều được bắt cục bộ tại luồng xử lý kết nối hoặc luồng thực thi lệnh. Người dùng được thông báo rõ ràng khi: gõ sai lệnh (`/help`), mở chat với chính mình hoặc tên không tồn tại, kết nối tới peer vừa tắt đột ngột (quá thời gian chờ tối đa 3 giây), gửi tệp không tồn tại hoặc chưa chọn đối tác, khởi động trùng tên peer hoặc trùng cổng TCP (trên Windows bật `SO_EXCLUSIVEADDRUSE` để ngăn hai tiến trình cùng chiếm một cổng TCP gây lạc gói).
 
-*Hình 6. Kết quả đọc lại từ màn hình console Windows thật sau khi chương trình kiểm tra bơm phím thật vào console: người dùng đang gõ "you can che" thì tin của Peer đến; tin chèn lên trên, dòng nhập vẫn là "you can che" (nguồn: evidence/console_typing_while_receiving.txt). Đây là hình dựng lại từ nội dung màn hình thật, không phải ảnh chụp cửa sổ.*
+<!-- pagebreak -->
 
-### 5.4 Truyền file
-Mỗi lần gửi file là một kết nối TCP riêng và một thread riêng. Người gửi mở kết nối, gửi frame HI kiểu "file", frame FILE kèm tên và kích thước, rồi đọc file từng khối 64 KB gửi đi (không bao giờ nạp cả file vào bộ nhớ). Tiến độ phần trăm được báo mỗi 10% để không làm tràn màn hình và không phá dòng nhập. Người nhận đọc đúng số byte đã khai báo, ghi ra thư mục downloads, và báo khi xong.
+## 6. Kiểm thử và minh chứng thực nghiệm
 
-Các biện pháp an toàn ở phía nhận: tên file từ mạng bị coi là không đáng tin nên chỉ giữ phần tên cuối, thay ký tự cấm của Windows và tên dành riêng (như CON, NUL); tên trùng được đổi thành dạng "tên(1).đuôi" bằng cách chỉ cho phép tạo file mới, không bao giờ ghi đè. Nếu kết nối đứt hoặc người gửi đóng sớm, file dở bị xóa và người dùng được báo lỗi. Chữ "Done" bên gửi nghĩa là đã đưa hết byte cho TCP; việc kiểm tra đủ byte là của bên nhận.
+### 6.1 Kiểm thử 4 lớp và thí nghiệm cơ sở
 
-![Hình 7. Gửi file có tiến độ trong lúc chat](img/hinh7_gui_file.svg)
+Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **61 kiểm thử tự động** chạy lại ngày 27/11/2026 đạt 100% trong 25,6 giây, chi tiết tại `docs/evidence/test_results.txt`):
+1. **Kiểm thử đơn vị & quy tắc dự án (57 test):** Kiểm tra framing, `recv_exact`, `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên file, xóa file dở khi ngắt giữa chừng, giả lập UI và kiểm tra cấu trúc AST (`tests/test_project_rules.py`).
+2. **Kiểm thử đầu-cuối 3 peer thật (3 test):** Chạy 3 tiến trình thật qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (kiểm tra trùng khớp mã băm SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
+3. **Quan sát byte trên dây & Thí nghiệm Milestone 1:** Dùng peer giả bắt từng byte thực tế gửi ra từ chương trình thật (`wire_format.txt`). Ngoài ra, hai thí nghiệm cơ sở cho thấy: (a) hai lần `sendall(b"Hello")` và `sendall(b"World")` liền nhau bị bên nhận gộp thành một lần `recv` trả về `b"HelloWorld"` (chứng minh nhu cầu framing); (b) bind 2 socket UDP cùng cổng không bật `SO_REUSEADDR` trên Windows gây lỗi `[WinError 10048]`.
+4. **Kiểm thử tương tác console Windows thật & Thử nghiệm phá lỗi (5 mutation checks):** Bơm phím thật bằng Win32 API `WriteConsoleInputW` và đọc màn hình bằng `ReadConsoleOutputCharacterW`. Đã cố ý gây 5 lỗi kinh điển (đếm ký tự thay byte, đọc thiếu byte, giữ file dở, mất dòng gõ, bỏ đếm unread) và cả 5 lần bộ test đều phát hiện đỏ.
 
-*Hình 7. Máy gửi và máy nhận cùng báo tiến độ mỗi 10% khi truyền file 3 MB; dòng chat "chat during transfer" đến nơi trong lúc đang truyền (nguồn: evidence/session_TestA.txt và session_TestB.txt).*
+![Hình 7. Minh chứng phiên chạy thật 3 peer và các chuỗi byte thật bắt được trên dây](img/hinh7_phien_chat_wire.png)
 
-### 5.5 Xử lý lỗi và độ ổn định
-| Tình huống | Hành vi của chương trình |
-|---|---|
-| Đối phương tắt đột ngột | Báo mất kết nối ngay, hết chat; sau 10 giây báo offline |
-| Mở chat tới người vừa tắt (còn trong danh sách) | Báo lỗi không kết nối được sau tối đa 3 giây, không treo |
-| Mở chat với tên không tồn tại hoặc với chính mình | Báo lỗi rõ ràng |
-| Gửi file không tồn tại; gửi khi chưa mở chat | Báo lỗi ngay, không gửi gì |
-| Lệnh sai | Báo "Unknown command" và in danh sách lệnh |
-| Lỗi bất ngờ trong một lệnh | Bị bắt lại, báo lỗi, chương trình không chết |
-| Hai người trùng tên | Người đến sau bị từ chối khởi động |
-| Cổng TCP đã bị chiếm | Báo lỗi và gợi ý đổi cổng |
+*Hình 7. Trái: phiên chạy thật của `TestA` ghi nhận thông báo unread từ `TestC` (ô 1), đọc bù khi chuyển chat (ô 2) và đổi trạng thái. Phải: byte thật bắt được trên dây gồm gói `HELLO` (ô 3), `MSG|9|Xin chào` 9 byte (ô 4) và kết nối file riêng (ô 5).*
 
-## 6. Kiểm thử và minh chứng
+<!-- pagebreak -->
 
-### 6.1 Phương pháp
-Bốn lớp kiểm thử bổ sung cho nhau:
-1. **Kiểm thử đơn vị (52 kiểm thử, cộng 5 kiểm tra quy tắc tổ chức dự án):** khung giao thức, gói HELLO, kho dữ liệu (kể cả 8 thread cùng ghi), tên file an toàn, nhận file đủ và đứt giữa chừng, tiến độ, vẽ lại dòng nhập với phím giả. Không cần mạng.
-2. **Kiểm thử đầu-cuối (3 kiểm thử):** chạy 3 chương trình thật cùng lúc, qua UDP và TCP thật, và cho chúng chat, gửi file 3 MB (so sánh SHA-256 trước và sau), gây lỗi, tắt đột ngột một chương trình.
-3. **Quan sát byte trên dây:** một "peer giả" ghi lại từng byte mà chương trình thật gửi ra, đối chiếu với đặc tả giao thức (Hình 9).
-4. **Console thật:** bơm phím thật vào console Windows thật và đọc lại màn hình (Hình 6).
+### 6.2 Ma trận kiểm chứng lỗi và thử nghiệm 2 máy khác HĐH
 
-Để kiểm tra bản thân các kiểm thử có tác dụng, đã cố ý phá code ở 5 chỗ (tính độ dài bằng ký tự thay vì byte; đọc thiếu byte; không xóa file dở; không vẽ lại chữ đang gõ; hiện mọi tin thay vì đếm chưa đọc). Cả 5 lần đều có kiểm thử báo đỏ.
+| # | Tình huống kiểm thử (Ma trận lỗi mục 9) | Phương pháp kiểm chứng | Kết quả |
+|---|---|---|---|
+| 1–2 | Peer thoát `/quit` hoặc bị tắt đột ngột | Đầu-cuối 3 peer (`test_end_to_end.py`) | Đạt |
+| 3–4 | `/chat` người vừa offline, tên không tồn tại, chính mình | Đầu-cuối (timeout 3s / thông báo lỗi) | Đạt |
+| 5–7 | `/send` file thiếu, chưa `/chat`, đứt giữa lúc nhận | Đơn vị + đầu-cuối (xóa file dở) | Đạt |
+| 8–10 | Lệnh sai, unread peer thứ 3, tiếng Việt / `\|` / emoji | Đơn vị + byte thật trên dây | Đạt |
+| 11–13 | Trùng tên peer, trùng cổng TCP, truyền file 3 MB khi chat | Đầu-cuối + đối chiếu SHA-256 | Đạt |
+| 14 | Tin đến khi đang gõ dở trên console thật | Win32 `WriteConsoleInputW` (Hình 5) & Linux `pty` (`termios`) | Đạt |
+| 15 | Vận hành liên mạng **2 nút khác HĐH / khác IP** | Windows 11 (`172.30.160.1`) ↔ Ubuntu 26.04 (`172.30.173.98`), gửi 5 MB đối chiếu SHA-256 (`71bed473...edbe`), lỗi & timeout | **Đạt** (cần diễn tập thêm 2 laptop qua hotspot) |
 
-### 6.2 Kết quả
-Toàn bộ 61 kiểm thử chạy trong 25,6 giây, tất cả đạt, không kiểm thử nào bị bỏ qua (gồm 52 đơn vị, 5 kiểm tra quy tắc dự án trong đó có kiểm tra báo cáo này không chứa code và đủ ảnh, 4 kiểm thử chạy mạng thật). Chi tiết: evidence/test_results.txt.
+<!-- pagebreak -->
 
-![Hình 8. Phiên chat thật](img/hinh8_phien_chat.svg)
+## 7. Phân tích gói tin với Wireshark
 
-*Hình 8. Màn hình của một chương trình: khởi động, thấy hai người online, danh sách (đánh dấu người đang chat và số tin chưa đọc), chat, tin của người thứ ba thành "1 unread", chuyển người chat và in lại tin chưa đọc. Dòng lệnh gõ vào không hiện lại trong bản ghi tự động (nguồn: evidence/session_TestA.txt).*
+Nhóm chạy đồng thời `Huy` trên **Windows 11 (`172.30.160.1:5000`)**, `Ngoc` và `Phong` trên **Ubuntu 26.04 (`172.30.173.98:5000` và `:5002`)**, dùng `dumpcap` trên `eth0` (không đặt capture filter) thu được `lanchat_2hosts.pcapng` (553 gói) và phân tích bằng **Wireshark 4.6.4**.
 
-![Hình 9. Byte thật trên dây](img/hinh9_byte_tren_day.svg)
+### 7.1 Phân tích gói tin UDP Broadcast (cổng 9999)
 
-*Hình 9. Các byte thật bắt được: gói UDP HELLO, frame HI, tin tiếng Việt 8 ký tự nhưng độ dài 9, tin trả lời, frame BYE, và kết nối riêng cho file (HI, FILE, rồi byte của file). Bản đầy đủ kèm mã hex: evidence/wire_format.txt.*
+![Hình 8. Ảnh Wireshark bắt gói UDP broadcast HELLO trên cổng 9999](img/udp_broadcast.png)
 
-### 6.3 Ma trận tình huống lỗi
-| Tình huống | Minh chứng | Kết quả |
-|---|---|---|
-| Đối phương rời chat bằng lệnh rời chat | Kiểm thử đầu-cuối | Đạt |
-| Đối phương bị tắt đột ngột | Kiểm thử đầu-cuối: báo mất kết nối, sau đó báo offline | Đạt |
-| Mở chat tới người vừa tắt nhưng còn trong danh sách | Kiểm thử đầu-cuối: báo không kết nối được | Đạt |
-| Mở chat tên không tồn tại; với chính mình | Kiểm thử đầu-cuối | Đạt |
-| Gửi file không tồn tại; gửi khi chưa mở chat | Kiểm thử đơn vị và đầu-cuối | Đạt |
-| Đứt giữa lúc nhận file: xóa file dở | Kiểm thử đơn vị (người gửi đóng sớm) | Đạt |
-| Lệnh sai | Kiểm thử đầu-cuối | Đạt |
-| Tin của người không phải người đang chat cùng | Kiểm thử đầu-cuối: đếm chưa đọc, mở chat thấy tin cũ | Đạt |
-| Tin tiếng Việt, emoji, chứa dấu gạch đứng, rỗng, rất dài | Kiểm thử đơn vị và byte trên dây | Đạt |
-| Hai chương trình trùng tên | Kiểm thử đầu-cuối: chương trình thứ hai thoát với mã lỗi | Đạt |
-| Gửi file 3 MB trong lúc chat | Kiểm thử đầu-cuối: SHA-256 trùng khớp | Đạt |
-| Tin đến lúc đang gõ dở | Kiểm thử đơn vị và console thật | Đạt |
-| Cổng TCP trùng | Kiểm thử đầu-cuối: chương trình thứ hai thoát với thông báo cổng đã bị chiếm | Đạt |
-| Chạy trên **hai máy thật** (tường lửa, Wi-Fi) | **Chưa thực hiện** | Nhóm cần làm |
+*Hình 8. Filter `udp.port == 9999`: chu kỳ quảng bá 3 giây tới `172.30.175.255` (ô 1), địa chỉ nguồn/đích IPv4 (ô 2), cổng đích UDP `9999` (ô 3) và dữ liệu `HELLO|Ngoc|5000|online` 22 byte (ô 4).*
 
-## 7. Wireshark: UDP broadcast và bắt tay 3 bước TCP
+UDP là giao thức phi kết nối nên không có bước bắt tay; chỉ một datagram duy nhất gửi tới địa chỉ broadcast của mạng con (`172.30.175.255`, Hình 8 – ô 2) trên cổng `9999` (ô 3) là đủ thông báo hiện diện tới mọi peer cùng phân đoạn mạng mà không cần biết trước địa chỉ IP của họ (router cũng không chuyển tiếp broadcast ra ngoài mạng LAN). Trong danh sách gói (ô 1), cặp gói `#180–#182` (`t = 3,817 s`) lặp lại đúng sau 3 giây tại `#202–#204` (`t = 6,817 s`), còn gói `#221` (`t = 7,444 s`) gửi ngay khi đổi `/status away`. Chu kỳ 3 giây cân bằng giữa độ tươi danh sách và lưu lượng mạng; mất một gói UDP chấp nhận được vì 3 giây sau có gói mới.
 
-> ⚠ **CHƯA CÓ ẢNH — nhóm phải chụp trên 2 máy thật rồi chèn vào đây.** Không thể tạo ảnh này bằng chương trình trên một máy: gói broadcast qua giao diện loopback và gói giữa hai máy qua Wi-Fi khác nhau. Cách chụp từng bước: file docs/WIRESHARK.md. Lưu ảnh vào docs/img rồi thay khối này bằng ảnh và giữ phần giải thích bên dưới.
+### 7.2 Phân tích bắt tay 3 bước TCP và frame HI
 
-**Ảnh cần chụp 1 — gói UDP broadcast** (bộ lọc: cổng UDP 9999). Cần thấy: địa chỉ đích là địa chỉ broadcast (255.255.255.255 hoặc địa chỉ mạng con kết thúc bằng .255), cổng đích 9999, và phần dữ liệu là chuỗi HELLO với tên, cổng, trạng thái; cứ khoảng 3 giây có một gói.
+![Hình 9. Ảnh Wireshark bắt tay 3 bước TCP (SYN, SYN-ACK, ACK) và gói dữ liệu HI](img/tcp_handshake.png)
 
-*Giải thích chuẩn bị sẵn:* UDP không có bước thiết lập kết nối nên một gói là đủ để thông báo "tôi đang online". Địa chỉ đích broadcast khiến mọi máy trong mạng con nhận cùng một gói mà người gửi không cần biết địa chỉ ai. Chu kỳ 3 giây cân bằng giữa độ tươi của danh sách và lưu lượng; nếu mất một gói thì 3 giây sau có gói khác nên việc mất gói UDP chấp nhận được. Router không chuyển tiếp broadcast ra ngoài mạng con nên chỉ người trong cùng mạng thấy nhau.
+*Hình 9. Filter `tcp.stream eq 8`: 3 gói bắt tay `#224–#226` (ô 1), gói `#227` mang frame `HI|Huy|chat|` ngay sau bắt tay (ô 2), cặp cổng `57540 → 5000` (ô 3) và `Seq=0`, cờ `0x002 (SYN)` của gói khởi tạo (ô 4).*
 
-**Ảnh cần chụp 2 — bắt tay 3 bước TCP** (bộ lọc: cổng TCP của chương trình, hoặc gói có cờ SYN). Bắt đầu chụp trước khi gõ lệnh mở chat. Cần thấy ba gói đầu: SYN (bên gọi tới bên nghe), SYN kèm ACK (bên nghe trả lời), ACK (bên gọi xác nhận); ngay sau đó là gói mang dữ liệu đầu tiên chứa HI.
+Khi `Huy` gõ `/chat Ngoc`, hệ điều hành thực hiện 3 gói bắt tay ở `tcp.stream eq 8` (ô 1): (1) gói `#224` (`t = 7,748568 s`) từ `172.30.160.1:57540 → 172.30.173.98:5000` mang cờ `SYN (0x002)`, `Seq = 0` (ô 3, ô 4); (2) gói `#225` (`t = 7,748614 s`) từ cổng `5000` trả lời `SYN, ACK` với `Ack = 1` và `Seq = 0` (chỉ số tương đối); (3) gói `#226` xác nhận `ACK` (`Seq = 1, Ack = 1`). Ba bước giúp đồng bộ hóa bộ đếm `Seq/Ack` hai chiều trước khi truyền byte. Ngay sau đó 16 ms, gói `#227` (`PSH, ACK`, `Len = 12`, ô 2) mang frame `HI|Huy|chat|`, và gói `#229` (`Len = 37`) mang `MSG|30|Xin chào Ngọc | test 2 máy`.
 
-*Giải thích chuẩn bị sẵn:* gói SYN mang số thứ tự khởi đầu của bên gọi; gói SYN-ACK vừa xác nhận số đó (số xác nhận bằng số thứ tự cộng 1) vừa đưa ra số thứ tự khởi đầu của bên nghe; gói ACK xác nhận số của bên nghe. Ba bước cần thiết để hai bên đồng bộ số thứ tự theo cả hai chiều, nền tảng cho việc TCP đánh số, xác nhận và truyền lại byte. Ảnh thứ ba (tùy chọn) là chức năng theo dõi luồng TCP, hiển thị HI rồi MSG, minh họa framing; có thể đối chiếu với Hình 9.
+<!-- pagebreak -->
 
 ## 8. Khó khăn gặp phải và hướng giải quyết
 
-| # | Khó khăn | Nguyên nhân | Giải pháp | Cách kiểm chứng |
-|---|---|---|---|---|
-| 1 | Tin nhắn dính nhau hoặc bị cắt đôi | TCP là dòng byte, không có ranh giới tin | Header có loại và độ dài; đọc đúng N byte bằng vòng lặp | Kiểm thử gửi hai tin liền nhau, gửi 5+5 byte cách quãng |
-| 2 | Tiếng Việt làm lệch toàn bộ frame | Độ dài tính bằng ký tự nhỏ hơn số byte UTF-8 | Header ghi số byte | Byte thật trên dây: 8 ký tự, 9 byte |
-| 3 | Hai chương trình dùng chung một cổng TCP mà không báo lỗi trên Windows | Tùy chọn dùng chung cổng trên Windows cho phép bind lần hai thành công | Dùng tùy chọn độc quyền cổng trên Windows | Thử trực tiếp: lần bind thứ hai thành công với tùy chọn dùng chung, báo lỗi 10048 với tùy chọn độc quyền |
-| 4 | Nhiều chương trình một máy phải nghe chung cổng UDP 9999 | Mặc định một cổng chỉ một chủ | Bật dùng chung cổng trước khi gắn cổng | Ba chương trình cùng thấy nhau |
-| 5 | Nhận lại gói của chính mình; hai người trùng tên | Broadcast tới cả người gửi; danh sách khóa theo tên | Lọc theo tên; kiểm tra tên lúc khởi động bằng cách nghe 3,5 giây | Kiểm thử chương trình trùng tên bị từ chối |
-| 6 | Chương trình treo khi tin đến lúc đang xử lý lệnh | Khóa không cho xin lại; lệnh chạy trong khi giữ khóa màn hình | Lấy dòng chữ ra trong khóa, chạy lệnh ngoài khóa | Kiểm thử vòng nhập phím; console thật |
-| 7 | Thread nhận tin báo "mất kết nối" sai khi mình chủ động rời chat; hoặc kẹt ở lệnh nhận khi socket đóng | Đóng socket từ thread khác; thread nhận không biết đó là chủ ý | Gỡ kết nối khỏi kho dữ liệu trước; tắt hai chiều socket trước khi đóng để đánh thức thread kẹt | Kiểm thử đầu-cuối: rời chat, không có thông báo thừa |
-| 8 | Kết nối gửi file có thể đè lên kết nối chat | Cả hai đến cùng một cổng; máy nhận không biết mục đích | Thêm kiểu kết nối vào frame HI | Byte trên dây: HI chat và HI file |
-| 9 | Kết nối rác hoặc người gửi im lặng làm treo thread | Lệnh nhận chặn vô hạn | Hạn 5 giây cho HI, 30 giây cho file đang nhận | Kiểm thử nhận file đứt giữa chừng |
-| 10 | Tên file độc hại ghi ra ngoài thư mục downloads | Tên đến từ mạng | Chỉ giữ tên cuối, thay ký tự cấm, chỉ tạo file mới | Kiểm thử tên "..\..\evil.exe", tên trùng |
-| 11 | Khó kiểm thử giao diện nhập phím tự động | Phím đọc từ console, không đi qua pipe | Chế độ đọc dòng cho kiểm thử, kèm bơm phím thật vào console thật | Hình 6 |
-| 12 | Broadcast có thể không tới trên máy nhiều card mạng hoặc Wi-Fi bật cách ly | Địa chỉ 255.255.255.255 đi qua card mặc định | Tham số chọn địa chỉ broadcast; demo bằng điểm phát Wi-Fi riêng | Cần thử trên máy thật (mục 6.3) |
+| # | Khó khăn kỹ thuật | Nguyên nhân gốc rễ | Giải pháp đã áp dụng |
+|---|---|---|---|
+| 1 | Tin nhắn dính nhau hoặc bị cắt giữa chừng | TCP là luồng byte, không có ranh giới gói tin | Gắn header độ dài; dùng `recv_until` + vòng lặp `recv_exact(N)` |
+| 2 | Tiếng Việt có dấu làm lệch khung tin | `len(str)` đếm ký tự nhỏ hơn số byte UTF-8 | Header ghi `len(text.encode("utf-8"))`; kiểm chứng `MSG\|9\|Xin chào` |
+| 3 | Hai chương trình cùng bind một cổng TCP trên Windows không báo lỗi | `SO_REUSEADDR` trên Windows cho phép bind trùng cổng TCP | Bật `SO_EXCLUSIVEADDRUSE` trên Windows để từ chối cổng đã chiếm (`10048`) |
+| 4 | Nhiều tiến trình cùng máy nghe chung UDP 9999 | Mặc định một cổng chỉ gắn cho một socket | Bật `SO_REUSEADDR` / `SO_REUSEPORT` trước khi `bind("", 9999)` |
+| 5 | Tự nhận broadcast của chính mình; trùng tên | Broadcast quay vòng về mọi socket cùng cổng | Lọc bỏ gói trùng tên mình; nghe 3,5s lúc khởi động để chặn trùng tên |
+| 6 | Treo chương trình nếu thực thi lệnh trong khóa UI | `threading.Lock` không hỗ trợ xin khóa lồng nhau | Trong `ui._take_line`, lấy dòng ra rồi nhả khóa trước khi chạy lệnh |
+| 7 | Luồng nhận báo mất kết nối giả khi mình `/leave` | Đóng socket từ luồng chính làm `recv()` ném lỗi | Gỡ kết nối khỏi `state` trước rồi mới gọi `shutdown` + `close()` |
+| 8 | Kết nối gửi file có thể ghi đè kết nối chat | Cả hai kết nối cùng đi vào một cổng TCP lắng nghe | Thêm trường `kind` (`chat`/`file`) vào frame `HI` đầu mỗi kết nối |
+| 9 | Kết nối rác hoặc bên gửi im lặng gây kẹt luồng | Lời gọi `recv()` mặc định chờ vô hạn | Đặt timeout 5s chờ `HI` và 30s khi đang nhận tập tin; xóa tệp dở |
+| 10 | Tên tệp độc hại (`../../`) ghi đè ngoài `downloads/` | Tin tưởng chuỗi tên tệp đến từ mạng | Lọc `os.path.basename`, thay ký tự cấm, mở chế độ `"xb"` không ghi đè |
+| 11 | Broadcast không qua khi máy có nhiều card ảo (VPN, WSL) | `255.255.255.255` đi qua card mặc định sai trên máy nhiều card mạng | Dùng `--bcast 172.30.175.255` (broadcast đúng subnet) để Windows 11 ↔ Ubuntu giao tiếp ổn định |
 
-## 9. Hạn chế đã biết và hướng phát triển
-- Dòng gõ dài hơn bề rộng cửa sổ, ký tự rộng (emoji) và phím mũi tên, Home, End chưa được hỗ trợ trong cách vẽ lại thủ công. Phương án thay thế là thư viện giao diện dòng nhập chuyên dụng.
-- Nhánh đọc phím cho Linux và macOS được viết theo mẫu của đề nhưng nhóm chưa chạy thử.
-- Nếu hai người cùng mở chat với nhau trong cùng một phần nghìn giây, kết nối này có thể thay kết nối kia và cả hai thấy báo "mất kết nối"; mở lại là được.
-- Gửi file chỉ được khi người nhận còn trong danh sách UDP. "Done" nghĩa là bên gửi đã đưa hết byte cho TCP, không phải xác nhận ghi đĩa xong từ bên nhận.
-- Chưa mã hóa nội dung; không xác thực người dùng (ai trong mạng cũng có thể dùng tên bất kỳ chưa bị chiếm).
-- Hướng phát triển: xác nhận hoàn tất file, kiểm tra toàn vẹn bằng mã băm, chat nhóm, giao diện đồ họa.
+## 9. Hạn chế, hướng phát triển và tài liệu tham khảo
 
-## 10. Cách chạy, kiểm thử và phân công
-Hướng dẫn cài đặt, chạy một máy, chạy hai máy, lệnh và kiểm thử nằm trong README của dự án. Cách đọc mã nguồn theo thứ tự và luồng từng chức năng: docs/HUONG_DAN_DOC_CODE.md. Đặc tả giao thức đầy đủ: docs/PROTOCOL.md. Kế hoạch, phân công và câu hỏi ôn vấn đáp: docs/KE_HOACH.md.
+**Hạn chế đã biết:** (1) Chế độ tự vẽ lại dòng nhập bằng tay chưa hỗ trợ dòng gõ dài tràn xuống dòng mới, phím mũi tên/Home/End hoặc ký tự emoji độ rộng kép; (2) nhánh `termios` trên Linux đã chạy kiểm chứng qua `pty` trên Ubuntu 26.04 (giữ nguyên `"you can che"` khi tin đến), song trên macOS thực tế chưa thử nghiệm; (3) thông báo `"Done"` phía gửi nghĩa là hệ điều hành đã đẩy hết byte vào buffer TCP chứ chưa chờ gói xác nhận ghi đĩa xong từ ứng dụng bên nhận; (4) dữ liệu chat và tệp tin truyền dạng văn bản/nhị phân rõ, chưa mã hóa TLS.
 
-| Thành viên | Module chính | Phần giải thích khi vấn đáp |
-|---|---|---|
-| Lê Nhật Huy | protocol, tcp_chat, lanchat | Giao thức, framing, chat TCP, điều phối |
-| Trần Nguyễn Hồng Ngọc | discovery, kiểm thử, Wireshark | UDP, danh sách online, trạng thái, ma trận lỗi |
-| Trịnh Minh Phong | ui, filetransfer | Giao diện nhập, truyền file |
+**Hướng phát triển:** Bổ sung khung xác nhận hoàn tất tệp kèm mã băm SHA-256 (`FILE_OK`), hỗ trợ phòng chat nhóm nhiều người, nâng cấp bộ đọc phím bằng `prompt_toolkit`, và mã hóa luồng TCP bằng `ssl` (TLS).
 
-**Tài liệu tham khảo:** đề bài đồ án Socket Programming (LAN Chat & File Sharing); Beej's Guide to Network Programming; tài liệu thư viện socket và threading của Python.
+**Tài liệu tham khảo:**
+1. Đề bài đồ án *Socket Programming Project: LAN Chat & File Sharing* (cập nhật 09/11/2026) và mã mẫu tham khảo (`udp_broadcast_demo.py`, `option_b_manual_redraw.py`).
+2. RFC 768 (*User Datagram Protocol*) & RFC 9293 (*Transmission Control Protocol*).
+3. Hall, B., *Beej's Guide to Network Programming — Using Internet Sockets*.
+4. Python 3.11 Standard Library Documentation (`socket`, `threading`, `msvcrt`, `termios`).
