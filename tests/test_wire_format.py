@@ -38,6 +38,27 @@ def read_idle(conn, idle_seconds=1.5):
     return data
 
 
+def working_broadcast():
+    """Chọn địa chỉ broadcast dùng được trên máy này. macOS không chuyển gói tới 127.255.255.255,
+    nên thử lần lượt từng địa chỉ (gửi 1 gói tới cổng tạm rồi xem có nhận lại không)."""
+    for address in BROADCAST_CANDIDATES:
+        receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            receiver.bind(("", 0))
+            receiver.settimeout(1)
+            sender.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            sender.sendto(b"probe", (address, receiver.getsockname()[1]))
+            receiver.recvfrom(16)
+            return address
+        except OSError:
+            continue
+        finally:
+            receiver.close()
+            sender.close()
+    return BROADCAST_CANDIDATES[0]
+
+
 def describe(label, data):
     return [f"{label}", f"   text: {data!r}", f"   hex : {data.hex(' ')}", f"   size: {len(data)} bytes"]
 
@@ -46,8 +67,12 @@ def describe(label, data):
 class WireFormatTest(unittest.TestCase):
     def test_bytes_on_the_wire(self):
         evidence = []
+        bcast = working_broadcast()
+        # Broadcast qua mạng thật (macOS) thì HELLO của peer giả mang IP card mạng, chương trình sẽ connect tới IP đó
+        # -> peer giả phải nghe trên mọi card mạng, không chỉ 127.0.0.1.
         fake_server = socket.socket()
-        fake_server.bind(("127.0.0.1", 0))
+        fake_server.bind(("127.0.0.1" if bcast.startswith("127.") else "", 0))
+        fake_server.settimeout(10)                     # không treo mãi nếu chương trình không kết nối tới
         fake_server.listen()
         fake_port = fake_server.getsockname()[1]
         self.addCleanup(fake_server.close)
@@ -55,11 +80,13 @@ class WireFormatTest(unittest.TestCase):
         # --- bắt gói UDP thô trên cổng 9999 ---
         capture = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         capture.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if hasattr(socket, "SO_REUSEPORT"):              # macOS: thiếu dòng này thì chương trình không bind chung cổng 9999 được
+            capture.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
         capture.bind(("", HELLO_PORT))
         capture.settimeout(1)
         self.addCleanup(capture.close)
 
-        wire = Instance("Wire", BROADCAST_CANDIDATES[0])
+        wire = Instance("Wire", bcast)
         self.addCleanup(wire.stop)
         self.assertTrue(wire.wait_for("Broadcasting presence", timeout=15), wire.dump())
 
@@ -83,7 +110,7 @@ class WireFormatTest(unittest.TestCase):
             sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             sender.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             while not stop_announcing.is_set():
-                sender.sendto(f"HELLO|Fake|{fake_port}|online".encode(), (BROADCAST_CANDIDATES[0], HELLO_PORT))
+                sender.sendto(f"HELLO|Fake|{fake_port}|online".encode(), (bcast, HELLO_PORT))
                 stop_announcing.wait(1)
             sender.close()
 

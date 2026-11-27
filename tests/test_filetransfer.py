@@ -4,6 +4,7 @@ tests/test_filetransfer.py - Kiểm tra filetransfer.py: tên file an toàn, kh�
 import os
 import socket
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -76,9 +77,15 @@ class ReceiveFileTest(DownloadFolderTestCase):
 
     def test_complete_file_is_saved(self):
         content = os.urandom(200 * 1024)                        # lớn hơn một khối 64 KB
-        self.sender.sendall(content)
-        self.sender.close()
+
+        def send_then_close():                                  # gửi ở thread riêng: bộ đệm socketpair của macOS
+            self.sender.sendall(content)                        # nhỏ hơn 200 KB, gửi hết trước khi đọc sẽ treo
+            self.sender.close()
+
+        sender_thread = threading.Thread(target=send_then_close, daemon=True)
+        sender_thread.start()
         filetransfer.receive_file(self.receiver, "Minh", "data.bin", len(content))
+        sender_thread.join(timeout=5)
         with open(os.path.join(self.folder.name, "data.bin"), "rb") as f:
             self.assertEqual(f.read(), content)
 
