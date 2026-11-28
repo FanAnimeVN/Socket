@@ -56,6 +56,13 @@ def term_panel(title, body_html, compact=False):
             f'<div class="pbody">{body_html}</div></div>')
 
 
+def mac_panel(title, body_html):
+    dots = '<div class="mac-dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div>'
+    return (f'<div class="panel mac-win"><div class="mac-bar">{dots}'
+            f'<span class="mac-title">{html.escape(title)}</span><span></span></div>'
+            f'<div class="pbody mac-body">{body_html}</div></div>')
+
+
 def render_html(html_body, out_path, width=1020, height=960):
     browser = find_browser()
     css = (
@@ -77,6 +84,15 @@ def render_html(html_body, out_path, width=1020, height=960):
         ".wbtns { color: #CCCCCC; font-size: 9.5px; letter-spacing: 0.5px; padding-bottom: 6px; flex-shrink: 0; margin-left: 8px; }"
         ".pbody { padding: 8px 10px 9px; background: #0C0C0C; font-family: Consolas, 'Courier New', monospace; "
         "font-size: 10.7px; font-weight: 400; line-height: 1.44; color: #CCCCCC; }"
+        ".mac-win { border: 1px solid #48484A; border-radius: 8px; background: #141414; }"
+        ".mac-bar { background: #323234; border-bottom: 1px solid #454547; height: 26px; "
+        "display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; padding: 0 10px; }"
+        ".mac-dots { display: flex; gap: 6px; align-items: center; }"
+        ".dot { width: 9.5px; height: 9.5px; border-radius: 50%; display: inline-block; }"
+        ".dot-r { background: #FF5F56; } .dot-y { background: #FFBD2E; } .dot-g { background: #27C93F; }"
+        ".mac-title { color: #D8D8DC; font-family: 'SF Pro Text', -apple-system, 'Segoe UI', Arial, sans-serif; "
+        "font-size: 10.5px; font-weight: 400; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
+        ".mac-body { background: #141414; font-family: Menlo, Consolas, 'Courier New', monospace; font-weight: 400; color: #CCCCCC; }"
         ".ln { white-space: pre-wrap; word-break: break-word; font-weight: 400; color: #CCCCCC; }"
         ".rbox { border: 1.5px solid #DC2626; background: transparent; border-radius: 2px; "
         "padding: 2px 5px; margin: 2.5px -4px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }"
@@ -175,7 +191,7 @@ def make_hinh6():
         (*find_range(receiving, r"Received bao cao"), "3. Lưu vào downloads/"),
     ]
     p_left = term_panel(r"C:\WINDOWS\system32\cmd.exe — Huy (file-sender)", render_annotated_lines(sending, ga))
-    p_right = term_panel(r"C:\WINDOWS\system32\cmd.exe — Ngoc (downloads/)", render_annotated_lines(receiving, gb))
+    p_right = mac_panel("ngoc — python3 lanchat.py --name Ngoc (downloads/)", render_annotated_lines(receiving, gb))
     render_html(f'<div class="grid2">{p_left}{p_right}</div>', IMG_DIR / "hinh6_gui_file.png", width=1020, height=680)
 
 
