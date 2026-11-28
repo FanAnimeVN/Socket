@@ -23,6 +23,7 @@ BỐN BẪY
      (on_line) làm NGOÀI lock. Nếu chạy lệnh trong lock, lệnh gọi show_message (cũng xin lock) -> treo vĩnh viễn.
   2. Mọi thread (UDP listener, TCP receiver, file sender) chỉ in qua show_message(), KHÔNG print() trực tiếp.
   3. Windows: phím đặc biệt (mũi tên, F1...) trả về 2 mã: "\\x00" hoặc "\\xe0" rồi mã thứ hai -> đọc bỏ mã thứ hai.
+     Nhưng chữ "à" cũng có mã "\\xe0" -> chỉ coi là phím đặc biệt khi mã thứ hai ĐÃ chờ sẵn (xem windows_key).
      os.system("") bật mã ANSI cho console Windows.
   4. Hạn chế đã biết của cách vẽ lại thủ công: dòng gõ dài hơn bề rộng cửa sổ, ký tự rộng/emoji, mũi tên/Home/End.
 CHẾ ĐỘ THƯỜNG: nếu đầu vào không phải console thật (chạy qua pipe, ví dụ test tự động) thì bỏ mã ANSI và dấu nhắc,
@@ -41,6 +42,16 @@ _interactive = False             # True khi chạy trong console thật (có dò
 
 
 # ======================================================================== A. đọc phím
+def windows_key(ch, second_code_waiting, read_second_code):
+    """Quyết định mã `ch` đọc từ msvcrt là phím gì (tách riêng để test được trên mọi hệ điều hành).
+    Phím đặc biệt (mũi tên, F1...) gửi 2 mã liền nhau: "\\x00" hoặc "\\xe0", rồi mã thứ hai đã nằm SẴN trong bộ đệm.
+    Nhưng chữ "à" (U+00E0) cũng chính là "\\xe0": nếu sau "\\xe0" CHƯA có mã nào chờ sẵn thì đó là chữ "à"."""
+    if ch == "\x00" or (ch == "\xe0" and second_code_waiting()):
+        read_second_code()               # bỏ mã thứ hai của phím đặc biệt
+        return None
+    return ch
+
+
 if os.name == "nt":
     import msvcrt
 
@@ -52,11 +63,7 @@ if os.name == "nt":
 
     def get_key():
         """Đọc MỘT phím (chặn tới khi có). Trả về ký tự, hoặc None nếu là phím đặc biệt cần bỏ qua."""
-        ch = msvcrt.getwch()
-        if ch in ("\x00", "\xe0"):       # phím đặc biệt gửi 2 mã: đọc và bỏ mã thứ hai
-            msvcrt.getwch()
-            return None
-        return ch
+        return windows_key(msvcrt.getwch(), msvcrt.kbhit, msvcrt.getwch)
 
 else:
     import termios

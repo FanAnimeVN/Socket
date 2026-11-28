@@ -96,6 +96,33 @@ class InputLoopTest(UiTestCase):
         self.assertIn("[Minh] hi\n> hel", self.out.getvalue())     # tin chen vào, rồi dòng nhập được vẽ lại với "hel"
 
 
+class WindowsKeyTest(unittest.TestCase):
+    """Chữ "à" (U+00E0) trùng mã "\\xe0" mà msvcrt dùng làm tiền tố phím mũi tên: phải phân biệt được."""
+
+    def decode(self, codes):
+        """Giả lập msvcrt: `codes` là các mã trong bộ đệm bàn phím; trả về các phím ui.windows_key nhận ra."""
+        codes = list(codes)
+        keys = []
+        while codes:
+            key = ui.windows_key(codes.pop(0), lambda: bool(codes), lambda: codes.pop(0))
+            if key is not None:
+                keys.append(key)
+        return keys
+
+    def test_typed_a_grave_is_kept(self):
+        self.assertEqual(ui.windows_key("\xe0", lambda: False, None), "à")   # gõ "à", sau nó chưa có gì
+
+    def test_arrow_key_is_skipped(self):
+        self.assertEqual(self.decode(["\xe0", "H"]), [])                       # mũi tên lên = "\xe0" + "H" cùng lúc
+        self.assertEqual(self.decode(["\x00", ";"]), [])                       # F1 = "\x00" + ";"
+
+    def test_vai_is_not_cut_to_v(self):
+        keys = []
+        for ch in "vài":                                                       # người gõ từng phím, cách nhau
+            keys.append(ui.windows_key(ch, lambda: False, None))
+        self.assertEqual("".join(keys), "vài")
+
+
 class PlainModeTest(unittest.TestCase):
     def test_plain_mode_reads_lines_and_prints_without_ansi(self):
         out = io.StringIO()
