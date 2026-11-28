@@ -13,11 +13,11 @@
 
 | Hạng mục | Tình trạng |
 |---|---|
-| Chương trình (UDP, chat TCP, gửi file, UI, xử lý lỗi) | **Đã xong**, 61/61 test tự động đạt (`docs/evidence/test_results.txt`) |
+| Chương trình (UDP, chat TCP, gửi file, UI, xử lý lỗi) | **Đã xong**, 61/61 test tự động đạt trên cả Windows & macOS (`1ce23f6`) |
 | Báo cáo kỹ thuật (`docs/BAO_CAO.pdf`) | **Đã xuất PDF 16 trang** (bìa Nhóm 3.1, 9 hình, mục lục 37 liên kết) |
-| Minh chứng chạy thật & 2 nút khác HĐH | **Đã có** trong `docs/evidence/` (gồm Windows 11 ↔ Ubuntu 26.04, 5 MB SHA-256) |
+| Minh chứng chạy thật & 2 máy khác HĐH | **Đã có** trong `docs/evidence/` (Windows ↔ Ubuntu & 2 laptop Windows ↔ macOS) |
 | Ảnh **Wireshark** (UDP broadcast + TCP 3-way handshake) | **Đã chụp & chú thích** bằng Wireshark 4.6.4 (`docs/img/udp_broadcast.png`, `tcp_handshake.png`) |
-| Test thực địa **2 laptop thật (Windows ↔ macOS)** & demo | Nhóm diễn tập qua hotspot điện thoại trước giờ chấm trực tiếp 10 phút |
+| Diễn tập demo trực tiếp 10 phút | Nhóm tự chạy kịch bản demo theo `docs/KE_HOACH.md` mục 8.2 |
 
 ## Cấu trúc thư mục
 
@@ -131,7 +131,7 @@ python tests/make_terminal_figures.py
 
 `tests/manual_console_check.py` (chỉ Windows) bơm phím thật vào một console thật để kiểm tra "gõ dở mà tin vẫn đến".
 
-**Kiểm thử bằng tay trên 2 máy thật** (ghi kết quả vào `docs/NHAT_KY.md`): bảng tình huống lỗi ở `docs/KE_HOACH.md` mục 9; riêng gửi file so mã băm bằng `certutil -hashfile <file> SHA256` (Windows) hoặc `shasum -a 256 <file>` (macOS).
+- **macOS cổng 5000 (AirPlay Receiver):** Nếu chạy `lanchat.py` không truyền `--port` báo lỗi cổng đã bị dùng do dịch vụ AirPlay (`ControlCenter`) chiếm sẵn cổng `5000`, thêm `--port 5001` (gói `HELLO` tự gửi số cổng mới cho peer khác).
 
 ## Sản phẩm cần nộp (đối chiếu mục 7 của đề)
 
@@ -140,19 +140,19 @@ python tests/make_terminal_figures.py
 | Source code + README (cài đặt, chạy, test) | repo này | Xong |
 | Báo cáo kiến trúc, thread, framing, khó khăn và giải pháp | `docs/BAO_CAO.pdf` | Đã xuất PDF 16 trang (`python tests/make_report_pdf.py`) |
 | Ảnh Wireshark: UDP broadcast + bắt tay 3 bước TCP, kèm giải thích | `docs/img/udp_broadcast.png`, `tcp_handshake.png` | Đã chụp (Wireshark 4.6.4) & đưa vào báo cáo mục 7 |
-| Demo trực tiếp 10 phút, ≥ 2 máy | `docs/KE_HOACH.md` mục 8.2 | Nhóm diễn tập (đề yêu cầu demo trực tiếp, không phải video) |
+| Demo trực tiếp 10 phút, ≥ 2 máy | `docs/KE_HOACH.md` mục 8.2 | Đã test 2 máy thật Windows ↔ macOS; nhóm diễn tập demo |
 
 ## Tiến độ
 
 - [x] **M1** TCP echo + UDP gửi/nhận (`exercises/`)
-- [x] **M2** UDP discovery, `/list`, `/status` — đã kiểm chứng 1 máy và Windows 11 ↔ Ubuntu 26.04
+- [x] **M2** UDP discovery, `/list`, `/status` — đã kiểm chứng 1 máy, Windows ↔ Ubuntu và Windows ↔ macOS
 - [x] **M3** TCP chat hai chiều, `/leave`, nhiều người, unread
-- [x] **M4** Gõ dở mà tin vẫn đến (`msvcrt` + `termios` qua `pty`); gửi file có tiến độ trong lúc chat
-- [x] **M5** Xử lý lỗi, 61 test tự động, ảnh Wireshark và báo cáo PDF 16 trang — **còn diễn tập 2 laptop vật lý (Windows ↔ macOS) + demo 10 phút**
+- [x] **M4** Gõ dở mà tin vẫn đến (`msvcrt` Windows, `termios` Linux `pty` & macOS thật); gửi file song song chat
+- [x] **M5** Xử lý lỗi, 61/61 test trên Windows & macOS, ảnh Wireshark và báo cáo PDF 16 trang
 
 ## Hạn chế đã biết
 
-Dòng gõ dài hơn bề rộng cửa sổ, emoji (ký tự rộng) và phím mũi tên/Home/End chưa hỗ trợ; nhánh `termios` trên macOS thật cần chạy kiểm chứng thêm; "Done" khi gửi file nghĩa là đã đưa hết byte cho TCP. Danh sách đầy đủ: `docs/BAO_CAO.md` mục 9.
+Dòng gõ dài hơn bề rộng cửa sổ, emoji (ký tự rộng), phím mũi tên/Home/End và ký tự `'à'` (`\xe0` trùng tiền tố phím đặc biệt Windows `msvcrt.getwch()`) chưa hỗ trợ; "Done" khi gửi file nghĩa là đã đưa hết byte cho TCP. Danh sách đầy đủ: `docs/BAO_CAO.md` mục 9.
 
 ## Làm việc nhóm với Git (cho người mới)
 

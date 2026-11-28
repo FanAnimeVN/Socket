@@ -18,18 +18,20 @@
 
 | Thành phần | Giá trị dùng trong toàn bộ đồ án |
 |---|---|
+| Nhóm thực hiện | **Nhóm 3.1 – Lớp 25C04** (Trịnh Minh Phong – 24127102, Lê Nhật Huy – 25127198, Trần Nguyễn Hồng Ngọc – 25127216) |
 | Ngôn ngữ & thư viện | Python 3.11.9, chỉ dùng thư viện chuẩn (`socket`, `threading`, `argparse`, `os`, `sys`, `time`, `msvcrt`/`termios`), gọi trực tiếp Socket API gốc |
-| Nút Windows 11 | Windows 11 (`172.30.160.1`), chạy `lanchat.py` chế độ console thật (`msvcrt.getwch()`) |
-| Nút Linux (WSL 2) | Ubuntu 26.04 LTS (`172.30.173.98`), chạy `lanchat.py` kiểm chứng nhánh `termios` qua `pty` |
-| Phân đoạn mạng thử nghiệm | Subnet `172.30.160.0/20`, địa chỉ broadcast `172.30.175.255`, cổng UDP `9999`, cổng TCP `5000`/`5002` |
-| Công cụ bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
-| Kiểm thử & minh chứng | 61 kiểm thử tự động đạt 100% (27/11/2026), kiểm thử console thật và đối chiếu byte trên dây trong `docs/evidence/` |
+| Nút Windows 11 | Windows 11 (`172.30.160.1` và `10.19.255.248:5000`), chạy `lanchat.py` chế độ console thật (`msvcrt.getwch()`) |
+| Nút Linux (WSL 2) | Ubuntu 26.04 LTS (`172.30.173.98:5000`), kiểm chứng nhánh `termios` qua `pty` và chạy test Wireshark |
+| Nút macOS (máy thật) | MacBook (`10.19.255.168:5001`, `--port 5001` tránh AirPlay cổng `5000`), kiểm chứng Terminal thật (`termios`) & 61/61 test |
+| Mạng thử nghiệm | Subnet `172.30.160.0/20` (`--bcast 172.30.175.255`) và mạng ZeroTier `10.19.255.0/24` (`--bcast 10.19.255.255`, UDP `9999`) |
+| Bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
+| Kiểm thử & minh chứng | 61 kiểm thử tự động đạt 100% trên Windows & macOS (27–28/11/2026); log thực địa tại `docs/evidence/` |
 
 #### Quy ước đọc báo cáo
 
 - Tài liệu trình bày thiết kế kỹ thuật, phân tích giao thức và minh chứng thực nghiệm (không trích mã nguồn theo quy chuẩn báo cáo).
 - Các **khung đỏ đánh số** trên hình ảnh (`Hình X – ô Y`) tương ứng trực tiếp với phần giải thích chi tiết trong văn bản.
-- **Khuyến nghị trước giờ chấm trực tiếp:** Diễn tập nhanh trên 2 laptop vật lý cùng hotspot điện thoại để kiểm tra Windows Firewall thực địa.
+- Toàn bộ log kiểm thử tự động, tương tác console Windows/macOS, chạy 2 máy thật và đối chiếu byte trên dây được lưu tại `docs/evidence/` (`two_hosts_test.txt`, `macos_test.txt`).
 
 <!-- pagebreak -->
 
@@ -195,8 +197,8 @@ Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổ
 | 5–7 | `/send` file thiếu, chưa `/chat`, đứt giữa lúc nhận | Đơn vị + đầu-cuối (xóa file dở) | Đạt |
 | 8–10 | Lệnh sai, unread peer thứ 3, tiếng Việt / `\|` / emoji | Đơn vị + byte thật trên dây | Đạt |
 | 11–13 | Trùng tên peer, trùng cổng TCP, truyền file 3 MB khi chat | Đầu-cuối + đối chiếu SHA-256 | Đạt |
-| 14 | Tin đến khi đang gõ dở trên console thật | Win32 `WriteConsoleInputW` (Hình 5) & Linux `pty` (`termios`) | Đạt |
-| 15 | Vận hành liên mạng **2 nút khác HĐH / khác IP** | Windows 11 (`172.30.160.1`) ↔ Ubuntu 26.04 (`172.30.173.98`), gửi 5 MB đối chiếu SHA-256 (`71bed473...edbe`), lỗi & timeout | **Đạt** (cần diễn tập thêm 2 laptop qua hotspot) |
+| 14 | Tin đến khi đang gõ dở trên console thật | Win32 `WriteConsoleInputW` (Hình 5), Linux `pty` & macOS Terminal thật (`termios`) | Đạt |
+| 15 | Vận hành liên mạng **2 nút khác HĐH / khác máy** | Windows 11 ↔ Ubuntu 26.04 (5 MB SHA-256 `71bed473...edbe`) & 2 laptop thật Windows 11 (`10.19.255.248`) ↔ macOS (`10.19.255.168:5001`, gửi `6,4 MB` & nhận `2,8 MB` SHA-256 `25CE193D...03BB`) | **Đạt** |
 
 <!-- pagebreak -->
 
@@ -226,23 +228,24 @@ Khi `Huy` gõ `/chat Ngoc`, hệ điều hành thực hiện 3 gói bắt tay �
 
 | # | Khó khăn kỹ thuật | Nguyên nhân gốc rễ | Giải pháp đã áp dụng |
 |---|---|---|---|
-| 1 | Tin nhắn dính nhau hoặc bị cắt giữa chừng | TCP là luồng byte, không có ranh giới gói tin | Gắn header độ dài; dùng `recv_until` + vòng lặp `recv_exact(N)` |
-| 2 | Tiếng Việt có dấu làm lệch khung tin | `len(str)` đếm ký tự nhỏ hơn số byte UTF-8 | Header ghi `len(text.encode("utf-8"))`; kiểm chứng `MSG\|9\|Xin chào` |
-| 3 | Hai chương trình cùng bind một cổng TCP trên Windows không báo lỗi | `SO_REUSEADDR` trên Windows cho phép bind trùng cổng TCP | Bật `SO_EXCLUSIVEADDRUSE` trên Windows để từ chối cổng đã chiếm (`10048`) |
-| 4 | Nhiều tiến trình cùng máy nghe chung UDP 9999 | Mặc định một cổng chỉ gắn cho một socket | Bật `SO_REUSEADDR` / `SO_REUSEPORT` trước khi `bind("", 9999)` |
-| 5 | Tự nhận broadcast của chính mình; trùng tên | Broadcast quay vòng về mọi socket cùng cổng | Lọc bỏ gói trùng tên mình; nghe 3,5s lúc khởi động để chặn trùng tên |
-| 6 | Treo chương trình nếu thực thi lệnh trong khóa UI | `threading.Lock` không hỗ trợ xin khóa lồng nhau | Trong `ui._take_line`, lấy dòng ra rồi nhả khóa trước khi chạy lệnh |
-| 7 | Luồng nhận báo mất kết nối giả khi mình `/leave` | Đóng socket từ luồng chính làm `recv()` ném lỗi | Gỡ kết nối khỏi `state` trước rồi mới gọi `shutdown` + `close()` |
-| 8 | Kết nối gửi file có thể ghi đè kết nối chat | Cả hai kết nối cùng đi vào một cổng TCP lắng nghe | Thêm trường `kind` (`chat`/`file`) vào frame `HI` đầu mỗi kết nối |
-| 9 | Kết nối rác hoặc bên gửi im lặng gây kẹt luồng | Lời gọi `recv()` mặc định chờ vô hạn | Đặt timeout 5s chờ `HI` và 30s khi đang nhận tập tin; xóa tệp dở |
-| 10 | Tên tệp độc hại (`../../`) ghi đè ngoài `downloads/` | Tin tưởng chuỗi tên tệp đến từ mạng | Lọc `os.path.basename`, thay ký tự cấm, mở chế độ `"xb"` không ghi đè |
-| 11 | Broadcast không qua khi máy có nhiều card ảo (VPN, WSL) | `255.255.255.255` đi qua card mặc định sai trên máy nhiều card mạng | Dùng `--bcast 172.30.175.255` (broadcast đúng subnet) để Windows 11 ↔ Ubuntu giao tiếp ổn định |
+| 1 | Tin nhắn dính nhau hoặc cắt giữa chừng | TCP là luồng byte, không có ranh giới gói | Gắn header độ dài; dùng `recv_until` + `recv_exact(N)` |
+| 2 | Tiếng Việt có dấu làm lệch khung tin | `len(str)` đếm ký tự nhỏ hơn byte UTF-8 | Header ghi `len(text.encode("utf-8"))`; `MSG\|9\|Xin chào` |
+| 3 | Windows không báo lỗi bind trùng TCP | `SO_REUSEADDR` Windows cho phép bind trùng | Bật `SO_EXCLUSIVEADDRUSE` để từ chối cổng đã chiếm (`10048`) |
+| 4 | Nhiều tiến trình cùng nghe UDP 9999 | Mặc định một cổng chỉ gắn cho một socket | Bật `SO_REUSEADDR` / `SO_REUSEPORT` (macOS/Linux) trước `bind` |
+| 5 | Tự nhận broadcast mình; trùng tên | Broadcast quay vòng mọi socket cùng cổng | Bỏ gói trùng tên mình; nghe 3,5s lúc khởi động chặn trùng tên |
+| 6 | Treo app nếu chạy lệnh trong khóa UI | `threading.Lock` không cho xin khóa lồng | Trong `ui._take_line`, lấy dòng ra rồi nhả khóa trước chạy lệnh |
+| 7 | Luồng nhận báo lỗi giả khi `/leave` | Đóng socket từ luồng chính làm `recv()` lỗi | Gỡ kết nối khỏi `state` trước rồi mới `shutdown` + `close()` |
+| 8 | Kết nối gửi file ghi đè kết nối chat | Cả hai kết nối đi vào cùng cổng TCP nghe | Thêm trường `kind` (`chat`/`file`) vào frame `HI` đầu kết nối |
+| 9 | Kết nối rác / bên gửi im gây kẹt luồng | `recv()` mặc định chờ vô hạn | Timeout 5s chờ `HI`, 30s khi nhận file; xóa ngay tệp dở |
+| 10 | Tên tệp độc hại (`../../`) ghi đè | Tin chuỗi tên tệp đến từ mạng | Lọc `os.path.basename`, thay ký tự cấm, mở `"xb"` không ghi đè |
+| 11 | Broadcast lạc trên máy nhiều card ảo | `255.255.255.255` đi qua card mặc định | Truyền `--bcast` đúng subnet (WSL `.175.255`, ZeroTier `.255.255`) |
+| 12 | Cổng TCP 5000 trên macOS báo đã chiếm | AirPlay Receiver (`ControlCenter`) giữ 5000 | Đổi `--port 5001`; gói `HELLO` tự quảng bá cổng thật cho Windows |
 
 ## 9. Hạn chế, hướng phát triển và tài liệu tham khảo
 
-**Hạn chế đã biết:** (1) Chế độ tự vẽ lại dòng nhập bằng tay chưa hỗ trợ dòng gõ dài tràn xuống dòng mới, phím mũi tên/Home/End hoặc ký tự emoji độ rộng kép; (2) nhánh `termios` trên Linux đã chạy kiểm chứng qua `pty` trên Ubuntu 26.04 (giữ nguyên `"you can che"` khi tin đến), song trên macOS thực tế chưa thử nghiệm; (3) thông báo `"Done"` phía gửi nghĩa là hệ điều hành đã đẩy hết byte vào buffer TCP chứ chưa chờ gói xác nhận ghi đĩa xong từ ứng dụng bên nhận; (4) dữ liệu chat và tệp tin truyền dạng văn bản/nhị phân rõ, chưa mã hóa TLS.
+**Hạn chế đã biết:** (1) Vẽ lại dòng nhập thủ công chưa hỗ trợ dòng gõ dài tràn xuống dòng mới, phím mũi tên/Home/End và emoji độ rộng kép; (2) trên Windows (`cmd.exe`), `msvcrt.getwch()` coi `"\xe0"` là tiền tố phím đặc biệt 2 byte nhưng mã Unicode của `'à'` (`U+00E0`) đúng bằng `'\xe0'`, nên khi gõ trực tiếp `'à'` bị nuốt cùng phím kế tiếp (vd. `"vài"` thành `"v"`); (3) `"Done"` phía gửi nghĩa là đẩy hết byte vào buffer TCP chứ chưa chờ xác nhận ghi đĩa từ bên nhận; (4) dữ liệu truyền rõ, chưa mã hóa TLS.
 
-**Hướng phát triển:** Bổ sung khung xác nhận hoàn tất tệp kèm mã băm SHA-256 (`FILE_OK`), hỗ trợ phòng chat nhóm nhiều người, nâng cấp bộ đọc phím bằng `prompt_toolkit`, và mã hóa luồng TCP bằng `ssl` (TLS).
+**Hướng phát triển:** Bổ sung khung xác nhận hoàn tất tệp kèm SHA-256 (`FILE_OK`), phòng chat nhóm nhiều người, thay bộ đọc phím thô bằng `prompt_toolkit` (khắc phục triệt để xung đột `\xe0` / dòng dài / mũi tên), và mã hóa TCP bằng `ssl` (TLS).
 
 **Tài liệu tham khảo:**
 1. Đề bài đồ án *Socket Programming Project: LAN Chat & File Sharing* (cập nhật 09/11/2026) và mã mẫu tham khảo (`udp_broadcast_demo.py`, `option_b_manual_redraw.py`).

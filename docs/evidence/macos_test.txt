@@ -1,0 +1,27 @@
+# Minh chứng chạy thật 2 máy khác HĐH & khác mạng (Windows 11 <-> macOS qua ZeroTier)
+
+Ngày kiểm chứng : 28/11/2026
+Nhóm thực hiện  : Nhóm 3.1 – Lớp 25C04 (Huy, Ngọc, Phong)
+Mạng ảo sử dụng : ZeroTier One (Network ID: 154a350c8682d3fa, subnet 10.19.255.0/24, --bcast 10.19.255.255)
+
+1. Hai nút tham gia
+- Windows 11 (Huy) : 10.19.255.248, TCP port 5000 (lệnh: python lanchat.py --name Huy --bcast 10.19.255.255)
+- macOS (Ngoc)     : 10.19.255.168, TCP port 5001 (lệnh: python3 lanchat.py --name Ngoc --port 5001 --bcast 10.19.255.255)
+
+2. Sự cố cổng mặc định 5000 trên macOS & cách xử lý
+- Trên macOS, cổng TCP 5000 bị tiến trình ControlCenter (AirPlay Receiver) chiếm sẵn từ hệ điều hành.
+- Khi đổi sang --port 5001, gói quảng bá UDP HELLO|Ngoc|5001|online tự truyền số cổng thật nên nút Windows kết nối thành công tới 10.19.255.168:5001 mà không cần chỉnh cấu hình thủ công.
+
+3. Kết quả kiểm thử tự động & tương tác Terminal thật trên macOS
+- Commit 1ce23f6: đạt 61/61 test tự động trên cả macOS (đã xử lý bộ đệm socketpair < 200 KB ở test_filetransfer.py và SO_REUSEPORT + probe broadcast ở test_wire_format.py) và Windows (25,842s).
+- Nhánh termios trên Terminal thật của macOS: khi Ngoc đang gõ dở và Huy gửi nhiều tin nhắn chen vào liên tiếp, nội dung đang gõ trên MacBook không bị vỡ dòng và vẫn phản hồi tiếng Việt UTF-8 bình thường.
+
+4. Kết quả chat, truyền tập tin hai chiều song song với chat & SHA-256
+- Chat tiếng Việt hai chiều hoạt động bình thường.
+- Ghi nhận thêm một giới hạn trên Windows (cmd.exe): msvcrt.getwch() kiểm tra ch in ("\x00", "\xe0") để lọc tiền tố phím đặc biệt 2 byte, nhưng ký tự Unicode 'à' (U+00E0) có đúng mã '\xe0' nên gõ trực tiếp 'à' bị nuốt cùng phím theo sau (ví dụ "vài" thành "v").
+- Chiều Windows -> macOS: gửi 25127198_25127216_24127102.pdf (6.4 MB), tiến độ 10%..100% Done trong lúc vẫn chat hai chiều; máy macOS nhận đủ vào downloads/.
+- Chiều macOS -> Windows: Ngoc gửi BAO_CAO.pdf (2,8 MB = 2.949.578 byte), máy Windows lưu tại downloads/BAO_CAO.pdf.
+- Kiểm tra mã băm SHA-256 trên Windows (Get-FileHash):
+  downloads/BAO_CAO.pdf : 25CE193DC039D24409C3B0B6752E510F7C1F1CEAF8743F52685995777F3103BB
+  docs/BAO_CAO.pdf      : 25CE193DC039D24409C3B0B6752E510F7C1F1CEAF8743F52685995777F3103BB
+  -> Trùng khớp 100%.

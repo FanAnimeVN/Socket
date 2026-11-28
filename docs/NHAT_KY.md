@@ -15,8 +15,9 @@
 | 20/11 | Claude | Phòng ngừa | (chưa gây ra) Treo vĩnh viễn nếu chạy lệnh khi còn giữ khóa màn hình | `threading.Lock` không cho xin lại khóa đang giữ | `ui._take_line` chỉ lấy dòng ra trong khóa; lệnh chạy ngoài khóa | Deadlock là gì, nhóm tránh thế nào |
 | 20/11 | Claude | Phòng ngừa | (chưa gây ra) Thread nhận tin báo "mất kết nối" sai khi mình chủ động `/leave` | Đóng socket từ thread khác | `/leave` gỡ kết nối khỏi `state` trước khi đóng; thread nhận thấy "không còn là kết nối đang lưu" nên im lặng | Thread nào đóng socket, thread nào đang chờ `recv` |
 | 20/11 | Claude | Phòng ngừa | (chưa gây ra) Kết nối gửi file bị nhầm với kết nối chat | `accept()` không cho biết mục đích kết nối | Frame `HI` có thêm trường `kind` (chat/file) | Vì sao giao thức có trường `kind` |
-|  |  |  |  |  |  |  |
-|  |  |  |  |  |  |  |
+| 28/11 | Huy & Ngọc | Đã quan sát | Chạy test mạng trên macOS bị treo `socketpair` và không tự loopback `127.255.255.255` | Bộ đệm `socketpair` macOS < 200 KB; macOS cần `SO_REUSEPORT` và chỉ broadcast qua card mạng thật | Commit `1ce23f6`: tách `sendall` sang thread + `working_broadcast()` + bật `SO_REUSEPORT` → 61/61 test đạt | Khác biệt socket buffer & loopback giữa macOS và Windows |
+| 28/11 | Huy & Ngọc | Đã quan sát | Cổng TCP mặc định `5000` trên macOS báo đã bị chiếm dù chưa chạy app | Dịch vụ AirPlay Receiver (`ControlCenter`) của macOS nghe sẵn cổng `5000` | Chạy `--port 5001` trên MacBook; gói `HELLO` tự gửi số cổng thật nên Windows tự kết nối đúng | Vì sao thiết kế cổng TCP động trong gói `HELLO` |
+| 28/11 | Huy | Đã quan sát | Gõ chữ `'à'` trên `cmd.exe` Windows bị mất kèm phím kế tiếp (vd. `"vài"` thành `"v"`) | `ui.get_key()` coi `"\xe0"` là tiền tố phím mũi tên 2 byte, trùng đúng mã Unicode `U+00E0` (`'à'`) | Ghi nhận vào mục hạn chế của bản đọc phím thô `msvcrt.getwch()` | Hạn chế đọc phím thô so với thư viện `prompt_toolkit` |
 
 *Dòng trống để nhóm ghi các vấn đề thật khi test trên 2 máy (firewall, Wi-Fi, địa chỉ broadcast...).*
 
@@ -43,4 +44,4 @@
 | Bỏ SO_REUSEADDR rồi mở 2 receiver UDP | Lỗi `OSError: [WinError 10048] Only one usage of each socket address` | Mặc định một cổng chỉ một socket bind → cần `SO_REUSEADDR` trước `bind()` để chạy nhiều instance trên 1 máy |
 | Broadcast tới 127.255.255.255 / 255.255.255.255 trên MỘT máy Windows 11 | Cả hai đều nhận được: các chương trình thấy nhau online | Broadcast gửi tới mọi socket đang nghe cổng 9999 trên máy |
 | Broadcast tới địa chỉ mạng con (ví dụ 192.168.1.255) | Windows 11 (`172.30.160.1`) ↔ Ubuntu 26.04 (`172.30.173.98`) dùng `--bcast 172.30.175.255` nhận đủ `HELLO` từ cả hai chiều | Máy có nhiều card ảo cần chỉ rõ địa chỉ broadcast của đúng phân đoạn mạng (`docs/evidence/two_hosts_test.txt`) |
-| Chạy trên 2 máy thật: nhận được broadcast không? | Đạt giữa 2 nút khác HĐH (`172.30.160.1` ↔ `172.30.173.98`), gửi file 5 MB SHA-256 trùng khớp (`71bed473...edbe`), bắt gói Wireshark `udp.port==9999` & TCP handshake | Cần diễn tập thêm 2 laptop qua hotspot điện thoại trước giờ demo |
+| Chạy trên 2 máy thật: nhận được broadcast không? | Đạt trên cả Windows 11 ↔ Ubuntu 26.04 (`172.30.160.1` ↔ `172.30.173.98`, 5 MB) và 2 laptop thật Windows 11 ↔ macOS qua ZeroTier (`10.19.255.248` ↔ `10.19.255.168:5001`, `--bcast 10.19.255.255`), gửi nhận 2 chiều `6,4 MB` & `2,8 MB` khớp SHA-256 | Đã kiểm chứng liên mạng thực địa; xem thêm `docs/evidence/macos_test.txt` |
