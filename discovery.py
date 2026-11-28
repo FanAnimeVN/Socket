@@ -2,7 +2,7 @@
 discovery.py - Phát hiện peer qua UDP: broadcast "mình đang online" + lắng nghe người khác + trạng thái online/away.
 
 Phụ trách: Trần Nguyễn Hồng Ngọc (25127216)
-Đọc trước: docs/PROTOCOL.md (mục 1). Test: tests/test_discovery.py.
+Gói quảng bá UDP HELLO|<name>|<tcp_port>|<status> trên cổng 9999.
 ĐỌC TIẾP: tcp_chat.py (chat với người vừa tìm thấy).
 
 HAI THREAD CỦA FILE NÀY:

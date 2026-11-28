@@ -2,7 +2,7 @@
 ui.py - Giao diện console: dòng nhập luôn ở cuối, tin đến chèn lên TRÊN, chữ đang gõ dở không bị mất.
 
 Phụ trách: Trịnh Minh Phong (24127102)
-Test: tests/test_ui.py (giả lập phím + màn hình). ĐỌC TIẾP: lanchat.py (nơi gọi input_loop).
+ĐỌC TIẾP: lanchat.py (nơi gọi input_loop).
 
 Ý TƯỞNG (3 bước khi có tin đến):
   Console không có "khung" riêng, nên ta giả lập: dòng cuối màn hình luôn là dòng nhập "> ...",

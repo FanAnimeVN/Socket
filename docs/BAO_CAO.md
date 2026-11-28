@@ -25,13 +25,13 @@
 | Nút macOS (máy thật) | MacBook (`10.19.255.168:5001`, `--port 5001` tránh AirPlay cổng `5000`), kiểm chứng Terminal thật (`termios`) & 61/61 test |
 | Mạng thử nghiệm | Subnet `172.30.160.0/20` (`--bcast 172.30.175.255`) và mạng ZeroTier `10.19.255.0/24` (`--bcast 10.19.255.255`, UDP `9999`) |
 | Bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
-| Kiểm thử & minh chứng | 64 kiểm thử tự động đạt 100% trên Windows & macOS (27–28/11/2026); log thực địa tại `docs/evidence/` |
+| Kiểm thử & minh chứng | 64 kịch bản kiểm thử đạt 100% trên Windows & macOS (27–28/11/2026), kết hợp thử nghiệm thực tế 2 máy thật |
 
 #### Quy ước đọc báo cáo
 
 - Tài liệu trình bày thiết kế kỹ thuật, phân tích giao thức và minh chứng thực nghiệm (không trích mã nguồn theo quy chuẩn báo cáo).
 - Các **khung đỏ đánh số** trên hình ảnh (`Hình X – ô Y`) tương ứng trực tiếp với phần giải thích chi tiết trong văn bản.
-- Toàn bộ log kiểm thử tự động, tương tác console Windows/macOS, chạy 2 máy thật và đối chiếu byte trên dây được lưu tại `docs/evidence/` (`two_hosts_test.txt`, `macos_test.txt`).
+- Toàn bộ kết quả thực nghiệm trong báo cáo được thu trực tiếp từ các phiên chạy trên console Windows 11, Ubuntu 26.04 và macOS, cùng tệp bắt gói Wireshark thực tế.
 
 <!-- pagebreak -->
 
@@ -51,12 +51,12 @@
 | Yêu cầu đề bài | Giải pháp hiện thực | Minh chứng |
 |---|---|---|
 | Quảng bá UDP mỗi 3s, timeout 10s, thông báo vào/ra | Luồng phát `HELLO` và luồng nghe `recvfrom` giới hạn 1s (`discovery.py`) | Hình 7 – ô 3, test đầu-cuối |
-| Trạng thái `online` / `away` qua UDP | Trường trạng thái nằm trong gói `HELLO`, đánh thức gửi ngay khi đổi | Hình 7, `session_Huy.txt` |
+| Trạng thái `online` / `away` qua UDP | Trường trạng thái nằm trong gói `HELLO`, đánh thức gửi ngay khi đổi | Hình 7, Hình 8 |
 | Chat TCP đa peer, đếm tin chưa đọc (`unread`) | Mỗi kết nối TCP 1 luồng nhận; kho trạng thái khóa đồng bộ | Hình 7 – ô 1, ô 2 |
 | Gửi file có tiến độ %, lưu `downloads/`, chat vẫn chạy | Kết nối TCP riêng + luồng `file-sender` đọc khối 64 KB | Hình 6, so khớp SHA-256 |
 | Tin đến không làm vỡ dòng đang gõ dở | Đọc từng phím vào bộ đệm; khóa màn hình xóa-in-vẽ lại | Hình 5 – ô 1, ô 2, ô 3 |
 | Giao thức tự thiết kế, xử lý stream framing | Gói `HELLO` và 4 frame `HI`, `MSG`, `FILE`, `BYE` theo số byte | Hình 3, Hình 7 – ô 4, ô 5 |
-| Lệnh dòng lệnh chuẩn (`/list`, `/chat`, `/send`, `/leave`, `/status`, `/help`, `/quit`) | Bộ điều phối bảng lệnh tập trung tại `lanchat.py` | Hình 7, `session_Huy.txt` |
+| Lệnh dòng lệnh chuẩn (`/list`, `/chat`, `/send`, `/leave`, `/status`, `/help`, `/quit`) | Bộ điều phối bảng lệnh tập trung tại `lanchat.py` | Hình 7, mục 6.2 |
 
 <!-- pagebreak -->
 
@@ -176,10 +176,10 @@ Mọi ngoại lệ mạng (`ConnectionError`, `TimeoutError`, `OSError`) đều 
 
 ### 6.1 Kiểm thử 4 lớp và thí nghiệm cơ sở
 
-Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **64 kiểm thử tự động** đạt 100% trên Windows và macOS, chi tiết tại `docs/evidence/test_results.txt`):
-1. **Kiểm thử đơn vị & quy tắc dự án (60 test):** Kiểm tra framing, `recv_exact`, `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên file, xóa file dở khi ngắt giữa chừng, xử lý `'à'` (`\xe0`) bằng `WindowsKeyTest`, giả lập UI và kiểm tra cấu trúc AST (`tests/test_project_rules.py`).
-2. **Kiểm thử đầu-cuối 3 peer thật (3 test):** Chạy 3 tiến trình thật (`Huy`, `Ngoc`, `Phong`) qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (khớp SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
-3. **Quan sát byte trên dây & Thí nghiệm cơ sở:** Dùng peer giả bắt từng byte thực tế gửi ra từ chương trình thật (`wire_format.txt`). Ngoài ra, hai thí nghiệm cho thấy: (a) hai lần `sendall(b"Hello")` và `sendall(b"World")` liền nhau bị bên nhận gộp thành một lần `recv` trả về `b"HelloWorld"`; (b) bind 2 socket UDP cùng cổng không bật `SO_REUSEADDR` trên Windows gây lỗi `[WinError 10048]`.
+Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **64 kịch bản kiểm thử** đạt 100% trên Windows và macOS):
+1. **Kiểm thử đơn vị (60 kịch bản):** Kiểm tra framing, `recv_exact`, gói `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên tệp, xóa tệp dở khi ngắt giữa chừng, xử lý `'à'` (`\xe0`), giả lập UI và chiều phụ thuộc giữa 8 module.
+2. **Kiểm thử đầu-cuối 3 peer thật (3 kịch bản):** Chạy 3 tiến trình thật (`Huy`, `Ngoc`, `Phong`) qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (khớp SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
+3. **Quan sát byte trên dây & Thí nghiệm cơ sở:** Dùng peer giả bắt từng byte thực tế gửi ra từ chương trình thật (Hình 7 – bên phải). Ngoài ra, hai thí nghiệm cho thấy: (a) hai lần `sendall(b"Hello")` và `sendall(b"World")` liền nhau bị bên nhận gộp thành một lần `recv` trả về `b"HelloWorld"`; (b) bind 2 socket UDP cùng cổng không bật `SO_REUSEADDR` trên Windows gây lỗi `[WinError 10048]`.
 4. **Kiểm thử tương tác console Windows thật & Thử nghiệm phá lỗi (5 mutation checks):** Bơm phím thật bằng Win32 API `WriteConsoleInputW` và đọc màn hình bằng `ReadConsoleOutputCharacterW`. Đã cố ý gây 5 lỗi kinh điển (đếm ký tự thay byte, đọc thiếu byte, giữ file dở, mất dòng gõ, bỏ đếm unread) và cả 5 lần bộ test đều phát hiện đỏ.
 
 ![Hình 7. Minh chứng phiên chạy thật 3 peer và các chuỗi byte thật bắt được trên dây](img/hinh7_phien_chat_wire.png)
@@ -192,7 +192,7 @@ Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổ
 
 | # | Tình huống kiểm thử (Ma trận lỗi mục 9) | Phương pháp kiểm chứng | Kết quả |
 |---|---|---|---|
-| 1–2 | Peer thoát `/quit` hoặc bị tắt đột ngột | Đầu-cuối 3 peer (`test_end_to_end.py`) | Đạt |
+| 1–2 | Peer thoát `/quit` hoặc bị tắt đột ngột | Chạy thực nghiệm 3 tiến trình thật | Đạt |
 | 3–4 | `/chat` người vừa offline, tên không tồn tại, chính mình | Đầu-cuối (timeout 3s / thông báo lỗi) | Đạt |
 | 5–7 | `/send` file thiếu, chưa `/chat`, đứt giữa lúc nhận | Đơn vị + đầu-cuối (xóa file dở) | Đạt |
 | 8–10 | Lệnh sai, unread peer thứ 3, tiếng Việt / `\|` / emoji | Đơn vị + byte thật trên dây | Đạt |
