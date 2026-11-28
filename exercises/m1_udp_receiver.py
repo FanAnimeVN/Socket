@@ -6,7 +6,7 @@ Chạy 2-3 receiver (đặt tên khác nhau) + 1 sender, mỗi cái một termin
     python exercises/m1_udp_receiver.py C
     python exercises/m1_udp_sender.py A
 
-THÍ NGHIỆM (ghi kết quả vào docs/NHAT_KY.md):
+THÍ NGHIỆM KIỂM CHỨNG:
   - Bỏ dòng SO_REUSEADDR rồi mở receiver thứ 2: lỗi gì?
   - Đổi bind(("", 9999)) thành bind(("127.0.0.1", 9999)): còn nhận được broadcast không?
 

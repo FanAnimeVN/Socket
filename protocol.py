@@ -1,22 +1,21 @@
 """
 protocol.py - NÓI CHUYỆN TCP: đóng/đọc gói tin (message framing), mở kết nối, đóng kết nối.
 
-Người phụ trách giải thích khi vấn đáp: HUY          Người review (teach-back): PHONG
-Điểm rubric liên quan: Protocol design & framing (10%), TCP chat (20%)
-Đọc trước: đề mục 5.2; docs/PROTOCOL.md. Test: tests/test_protocol.py (dùng socket.socketpair(), không cần mạng).
+Phụ trách: Lê Nhật Huy (25127198)
+Đặc tả: docs/PROTOCOL.md. Test: tests/test_protocol.py (dùng socket.socketpair(), không cần mạng).
 ĐỌC TIẾP: tcp_chat.py (nơi dùng các hàm này để chat), filetransfer.py (gửi/nhận file).
 
 TẠI SAO CẦN FRAMING?
   TCP là "dòng byte", KHÔNG có ranh giới tin nhắn. Bạn gửi "Hello" rồi "World" thì bên kia có thể recv() được
   "HelloWo" rồi "rld". Vì vậy mỗi gói có HEADER cho biết loại và độ dài; bên nhận đọc ĐÚNG số byte đó.
 
-CÁC FRAME (chi tiết và lý do: docs/PROTOCOL.md):
+CÁC FRAME (chi tiết: docs/PROTOCOL.md):
     HI|<name>|<kind>|                    frame ĐẦU TIÊN của mọi kết nối; kind = "chat" hoặc "file"
     MSG|<length>|<nội dung utf-8>        tin nhắn chat; <length> = SỐ BYTE của nội dung
     FILE|<filename>|<size>|<byte file>   gửi file; <size> = số byte; phần byte do filetransfer.py gửi nối theo
     BYE|                                 đóng chat lịch sự
 
-HAI BẪY (hay bị hỏi vấn đáp):
+HAI ĐIỂM LƯU Ý KỸ THUẬT:
   #1 len("Việt") = 4 ký tự nhưng len("Việt".encode("utf-8")) = 6 byte. Header PHẢI ghi số BYTE.
   #2 sock.recv(n) có thể trả về ÍT HƠN n byte; trả b"" nghĩa là peer đã đóng -> cần recv_exact (lặp tới khi đủ).
 """

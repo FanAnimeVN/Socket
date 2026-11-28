@@ -1,11 +1,10 @@
 """
 ui.py - Giao diện console: dòng nhập luôn ở cuối, tin đến chèn lên TRÊN, chữ đang gõ dở không bị mất.
 
-Người phụ trách giải thích khi vấn đáp: PHONG        Người review (teach-back): NGỌC
-Điểm rubric liên quan: Console UI (15%), nền cho mọi thông báo của chương trình
+Phụ trách: Trịnh Minh Phong (24127102)
 Test: tests/test_ui.py (giả lập phím + màn hình). ĐỌC TIẾP: lanchat.py (nơi gọi input_loop).
 
-Ý TƯỞNG (đề mục 4.3; 3 bước khi có tin đến - câu hỏi vấn đáp chắc chắn có)
+Ý TƯỞNG (3 bước khi có tin đến):
   Console không có "khung" riêng, nên ta giả lập: dòng cuối màn hình luôn là dòng nhập "> ...",
   mọi thứ phía trên là lịch sử chat. Khi có tin đến lúc người dùng đang gõ dở, show_message() làm:
     1. Xóa dòng nhập hiện tại     :  "\\r" + "\\033[K"   (về đầu dòng + xóa tới cuối dòng)
@@ -14,18 +13,18 @@ Test: tests/test_ui.py (giả lập phím + màn hình). ĐỌC TIẾP: lanchat.
   _screen_lock bảo đảm hai thread KHÔNG bao giờ in cùng lúc.
 
 BA FILE TRONG MỘT (đọc từ trên xuống):
-  A. Đọc phím   : get_key()              Windows dùng msvcrt, Linux/macOS dùng termios (chưa chạy thử nhánh này)
+  A. Đọc phím   : get_key()              Windows dùng msvcrt, Linux/macOS dùng termios
   B. Vẽ màn hình: show_message(), _type_char(), _backspace(), _take_line()
   C. Vòng lặp   : input_loop(on_line)    chạy ở MAIN thread
 
-BỐN BẪY
+BỐN LƯU Ý KỸ THUẬT:
   1. threading.Lock không "reentrant": khi bấm Enter, _take_line() chỉ lấy dòng ra TRONG lock; việc CHẠY lệnh
      (on_line) làm NGOÀI lock. Nếu chạy lệnh trong lock, lệnh gọi show_message (cũng xin lock) -> treo vĩnh viễn.
   2. Mọi thread (UDP listener, TCP receiver, file sender) chỉ in qua show_message(), KHÔNG print() trực tiếp.
   3. Windows: phím đặc biệt (mũi tên, F1...) trả về 2 mã: "\\x00" hoặc "\\xe0" rồi mã thứ hai -> đọc bỏ mã thứ hai.
      Nhưng chữ "à" cũng có mã "\\xe0" -> chỉ coi là phím đặc biệt khi mã thứ hai ĐÃ chờ sẵn (xem windows_key).
      os.system("") bật mã ANSI cho console Windows.
-  4. Hạn chế đã biết của cách vẽ lại thủ công: dòng gõ dài hơn bề rộng cửa sổ, ký tự rộng/emoji, mũi tên/Home/End.
+  4. Hạn chế đã biết: dòng gõ dài hơn bề rộng cửa sổ, ký tự rộng/emoji, mũi tên/Home/End và ký tự 'à' (U+00E0 == "\\xe0").
 CHẾ ĐỘ THƯỜNG: nếu đầu vào không phải console thật (chạy qua pipe, ví dụ test tự động) thì bỏ mã ANSI và dấu nhắc,
   đọc từng DÒNG bằng sys.stdin.
 """

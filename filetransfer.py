@@ -1,9 +1,7 @@
 """
 filetransfer.py - Gửi/nhận file qua TCP, có tiến độ %, chạy ở thread riêng để chat không bị đứng.
 
-Người phụ trách giải thích khi vấn đáp: PHONG        Người review (teach-back): NGỌC
-Điểm rubric liên quan: File transfer (15%), Error handling (10%)
-Đọc trước: đề mục 3.4, 5.1 (bảng thread), 5.3; cập nhật 09/11 ("TCP receiver one per connection").
+Phụ trách: Trịnh Minh Phong (24127102)
 Test: tests/test_filetransfer.py. ĐỌC TIẾP: lanchat.py (cmd_send gọi send_file_async).
 
 THIẾT KẾ: MỖI LẦN GỬI FILE = MỘT KẾT NỐI TCP RIÊNG

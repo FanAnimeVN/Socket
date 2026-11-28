@@ -1,5 +1,5 @@
 """
-tests/test_project_rules.py - Test KIỂM TRA CHÍNH CÁC LUẬT TỔ CHỨC của dự án (xem CLAUDE.md).
+tests/test_project_rules.py - Kiểm tra quy tắc kiến trúc phân tầng, giới hạn số dòng và báo cáo kỹ thuật.
 
 Nếu test này đỏ nghĩa là có file vi phạm luật: quá 300 dòng, thiếu chú thích đầu file, thêm file .py lạ ở thư mục gốc,
 import sai hướng, hoặc báo cáo có chứa code. Sửa file đó (không sửa test để cho qua).
@@ -10,7 +10,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {".git", ".omc", ".claude", "__pycache__", "downloads", "samples"}
+SKIP_DIRS = {".git", "__pycache__", "downloads", "samples", "submission"}
 MAX_LINES = 300
 
 # 8 file của chương trình (cấu trúc phẳng, mỗi file một việc) và những module mà mỗi file được phép import.

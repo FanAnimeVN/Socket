@@ -1,17 +1,15 @@
 """
 discovery.py - Phát hiện peer qua UDP: broadcast "mình đang online" + lắng nghe người khác + trạng thái online/away.
 
-Người phụ trách giải thích khi vấn đáp: NGỌC          Người review (teach-back): HUY
-Điểm rubric liên quan: UDP discovery, online list, status (15%) ; Error handling (10%)
-Đọc trước: đề mục 3.1, 3.2, 5.2; docs/PROTOCOL.md (mục 1). Test: tests/test_discovery.py.
+Phụ trách: Trần Nguyễn Hồng Ngọc (25127216)
+Đọc trước: docs/PROTOCOL.md (mục 1). Test: tests/test_discovery.py.
 ĐỌC TIẾP: tcp_chat.py (chat với người vừa tìm thấy).
 
-HAI THREAD CỦA FILE NÀY (thread nào đang chờ cái gì? - câu hỏi vấn đáp kinh điển)
+HAI THREAD CỦA FILE NÀY:
   * Broadcaster : CHỜ ĐỒNG HỒ. Mỗi 3 giây gửi   HELLO|<name>|<tcp_port>|<status>   tới địa chỉ broadcast, cổng 9999.
   * Listener    : CHỜ GÓI UDP. Mỗi vòng lặp: (1) recvfrom tối đa 1 giây, (2) gói hợp lệ thì cập nhật danh sách
                   online trong state.py và báo "[*] Minh is online", (3) dọn người im quá 10 giây, báo "went offline".
-                  Vì sao recvfrom chỉ chờ 1 giây (settimeout)? Nếu chờ vô hạn thì lúc không ai gửi gì,
-                  bước (3) dọn người hết hạn sẽ không bao giờ chạy.
+                  recvfrom đặt timeout 1 giây để bước (3) dọn người hết hạn luôn chạy kể cả khi mạng im lặng.
 
 CÁC BẪY
   1. Nhiều instance chạy trên MỘT máy phải bind chung cổng 9999 -> SO_REUSEADDR, đặt TRƯỚC bind().

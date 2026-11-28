@@ -1,8 +1,6 @@
 # Giao thức LAN Chat
 
-> Đề nói rõ: *"create your protocol by yourself"*. File này là **nguồn sự thật**: code trong `protocol.py` (khung TCP)
-> và `discovery.py` (gói HELLO) khớp với nó, và phần "Protocol" của báo cáo lấy từ đây.
-> Khi vấn đáp, bạn phải giải thích được **từng dòng** của file này.
+> Đặc tả tầng ứng dụng (UDP discovery + TCP framing) đồng bộ trực tiếp với `protocol.py`, `discovery.py` và Mục 4 của báo cáo.
 
 ## 1. UDP - thông báo hiện diện (discovery + status)
 
@@ -40,7 +38,7 @@ TCP là dòng byte nên mọi gói đều có header. Trường trong header ng�
 | Gửi file | `FILE\|<filename>\|<size>\|<byte của file>` | `size` = số byte; chỉ chứa **tên** file, không đường dẫn |
 | Kết thúc | `BYE\|` | Báo đóng chat lịch sự |
 
-Cách bên nhận đọc (`protocol.read_frame`) - đây là câu vấn đáp quan trọng:
+Cách bên nhận đọc (`protocol.read_frame`):
 1. Đọc **từng byte** tới `|` đầu tiên -> biết **loại** frame (`recv_until`). Đọc từng byte để không bao giờ đọc lẹm sang phần sau.
 2. Tùy loại, đọc thêm các trường, mỗi trường kết thúc bằng `|`.
 3. Với `MSG`: đọc **đúng `length` byte** bằng vòng lặp `recv` (`recv_exact`) rồi `decode("utf-8")`.

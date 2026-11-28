@@ -1,8 +1,7 @@
 """
 state.py - DỮ LIỆU DÙNG CHUNG giữa các thread, và LOCK bảo vệ chúng.
 
-Người phụ trách giải thích khi vấn đáp: Huy chốt cấu trúc, cả nhóm dùng
-Điểm rubric liên quan: TCP chat (20%) và "Shared data phải có lock" (đề mục 5.1)
+Phụ trách: Lê Nhật Huy (25127198)
 ĐỌC TIẾP: protocol.py (khung tin TCP), rồi discovery.py (nơi ghi danh sách online).
 
 VÌ SAO CẦN FILE NÀY?

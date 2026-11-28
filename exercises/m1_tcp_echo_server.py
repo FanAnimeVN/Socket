@@ -9,7 +9,7 @@ Chạy:  python exercises/m1_tcp_echo_server.py      (terminal 1)
 
 Chú ý: đây là bài tập độc lập, KHÔNG thuộc chương trình chính nên dùng print() thoải mái.
 
-THÍ NGHIỆM nên làm (ghi kết quả vào docs/NHAT_KY.md):
+THÍ NGHIỆM KIỂM CHỨNG:
   - Client gửi "Xin chào": print(data) ra gì? print(data.decode("utf-8")) ra gì? len(data) là bao nhiêu?
   - Tắt client đột ngột (Ctrl+C): server có crash không? recv trả về gì? (b"" = bên kia đã đóng)
   - Bỏ dòng SO_REUSEADDR, tắt server rồi chạy lại ngay: có báo "Address already in use" không? (Windows và Linux khác nhau)

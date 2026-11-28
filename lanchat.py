@@ -7,9 +7,8 @@ CHẠY:  python lanchat.py --name Quan --port 5000
   --bcast  địa chỉ broadcast (mặc định 255.255.255.255). Cần đổi khi mạng có nhiều card (VPN/WSL...) hoặc khi test
            offline trên một máy:  --bcast 127.255.255.255   hoặc địa chỉ mạng con, ví dụ 192.168.1.255
 
-Người phụ trách giải thích khi vấn đáp: HUY (lead tích hợp)       Người review: cả nhóm
-Điểm rubric liên quan: Demo & code quality (5%), và là chỗ ghép mọi phần lại
-Đọc trước: đề mục 4 (lệnh, ví dụ phiên chạy), 5.1 (bảng thread). Cách đọc cả dự án: docs/HUONG_DAN_DOC_CODE.md
+Phụ trách: Lê Nhật Huy (25127198)
+Bảng lệnh CLI (commands) và vòng điều phối khởi động/dừng toàn bộ luồng.
 
 FILE NÀY CHỈ "ĐIỀU PHỐI", KHÔNG CHỨA LOGIC MẠNG:
   - Gõ chữ thường -> tcp_chat.send_text          - Gõ /lệnh -> hàm cmd_* tương ứng (bảng COMMANDS)

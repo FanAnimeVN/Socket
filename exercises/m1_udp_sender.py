@@ -6,11 +6,11 @@ Chạy receiver trước (m1_udp_receiver.py), rồi chạy file này:
     python exercises/m1_udp_sender.py A 127.255.255.255    (máy không có mạng: gợi ý của đề)
     python exercises/m1_udp_sender.py A 192.168.1.255      (địa chỉ broadcast của mạng bạn)
 
-THÍ NGHIỆM (ghi kết quả vào docs/NHAT_KY.md):
+THÍ NGHIỆM KIỂM CHỨNG:
   - 2 receiver cùng nhận được không? Vì sao (broadcast gửi cho "tất cả")?
   - Bỏ dòng SO_BROADCAST: sendto tới địa chỉ broadcast báo lỗi gì?
   - Trên 2 máy thật cùng Wi-Fi: máy kia có nhận được không? Nếu không -> Firewall? Wi-Fi bật "client isolation"?
-  - Mở Wireshark (docs/WIRESHARK.md), filter  udp.port == 9999: thấy gói chưa? Địa chỉ đích là gì?
+  - Mở Wireshark, filter `udp.port == 9999`: thấy gói chưa? Địa chỉ đích là gì?
 
 TỰ KIỂM TRA: Broadcast khác unicast ở đâu? Vì sao router không chuyển tiếp broadcast ra Internet?
              Vì sao đề chọn UDP (không phải TCP) cho việc "tôi đang online"?

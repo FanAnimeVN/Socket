@@ -6,7 +6,7 @@ Chạy server (m1_tcp_echo_server.py) trước, rồi chạy file này:
     python exercises/m1_tcp_echo_client.py 192.168.1.12    (server ở máy khác)
 Gõ chữ rồi Enter để gửi, gõ "quit" để thoát.
 
-THÍ NGHIỆM (ghi kết quả vào docs/NHAT_KY.md):
+THÍ NGHIỆM KIỂM CHỨNG:
   - Chạy client khi server CHƯA chạy: lỗi gì? (ConnectionRefusedError) -> chính là tình huống "chat với người đã
     offline" của chương trình thật, nơi ta bắt lỗi này bằng try/except.
   - Gửi một câu rất dài (> 5000 ký tự): recv(1024) nhận được mấy lần? Dữ liệu có bị cắt không?

@@ -1,11 +1,8 @@
 """
-config.py - Hằng số dùng chung. KHÔNG có logic ở đây, chỉ có "luật chơi" của đồ án.
+config.py - Hằng số dùng chung của hệ thống (cổng, chu kỳ, timeout, kích thước đệm).
 
-VIỆC CỦA FILE NÀY: gom mọi con số/chuỗi cố định (cổng, chu kỳ, timeout...) vào MỘT chỗ.
-AI DÙNG: hầu hết các file khác.   Cách dùng:  import config  rồi gọi  config.UDP_PORT
+VIỆC CỦA FILE NÀY: gom mọi con số/chuỗi cố định vào MỘT chỗ; các module khác import config.
 ĐỌC TIẾP: lanchat.py (điểm vào của chương trình).
-
-Khi vấn đáp bị hỏi "con số 3 giây / 10 giây lấy ở đâu?" -> chỉ vào đây + chỉ vào đề (mục 3.1).
 """
 import os
 

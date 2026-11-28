@@ -1,168 +1,117 @@
-# Socket — LAN Chat & File Sharing
+# LAN Chat & File Sharing (TCP + UDP Sockets)
 
-Đồ án socket mạng máy tính: ứng dụng chat và gửi file trong mạng LAN, chạy trên console, viết bằng Python
-(**chỉ thư viện chuẩn, không cần `pip install`**).
+Ứng dụng chat và truyền tập tin ngang hàng (peer-to-peer) chạy trên giao diện console, viết bằng **Python thuần (chỉ dùng thư viện chuẩn, không cần `pip install`)**.
 
-- **UDP**: tự phát hiện người dùng trong mạng LAN (broadcast mỗi 3 giây), trạng thái online/away, báo ai vào/ra.
-- **TCP**: chat nhiều người (tin của người khác thành "unread") và gửi file có tiến độ %, mỗi kết nối một thread nhận.
-- **Console**: tin nhắn đến lúc đang gõ dở không phá dòng đang gõ.
+- **UDP (`SOCK_DGRAM`)**: tự động phát hiện peer trong mạng LAN/VPN (broadcast mỗi 3 giây trên cổng `9999`), đồng bộ trạng thái `online` / `away`, phát hiện offline sau 10 giây.
+- **TCP (`SOCK_STREAM`)**: chat đa kết nối đồng thời (lưu tin nhắn của người khác vào hàng đợi `unread`) và truyền tập tin song song ở thread riêng kèm tiến độ %.
+- **Console UI**: giữ nguyên dòng chữ đang gõ dở khi có tin nhắn mới đến (`msvcrt` trên Windows, `termios` trên Linux/macOS).
 
-**Nhóm 3.1 (Lớp 25C04):** Lê Nhật Huy (25127198) · Trần Nguyễn Hồng Ngọc (25127216) · Trịnh Minh Phong (24127102)
+**Nhóm 3.1 (Lớp 25C04):**
+- Lê Nhật Huy (`25127198`) — Giao thức & framing, chat TCP, điều phối CLI, tổng hợp báo cáo
+- Trần Nguyễn Hồng Ngọc (`25127216`) — Phát hiện peer UDP, kiểm thử liên máy macOS, Wireshark & tài liệu
+- Trịnh Minh Phong (`24127102`) — Giao diện console giữ nguyên dòng nhập, truyền tập tin
 
-## Tình trạng hiện tại
+## Cấu trúc dự án
 
-| Hạng mục | Tình trạng |
-|---|---|
-| Chương trình (UDP, chat TCP, gửi file, UI, xử lý lỗi) | **Đã xong**, 61/61 test tự động đạt trên cả Windows & macOS (`1ce23f6`) |
-| Báo cáo kỹ thuật (`docs/BAO_CAO.pdf`) | **Đã xuất PDF 16 trang** (bìa Nhóm 3.1, 9 hình, mục lục 37 liên kết) |
-| Minh chứng chạy thật & 2 máy khác HĐH | **Đã có** trong `docs/evidence/` (Windows ↔ Ubuntu & 2 laptop Windows ↔ macOS) |
-| Ảnh **Wireshark** (UDP broadcast + TCP 3-way handshake) | **Đã chụp & chú thích** bằng Wireshark 4.6.4 (`docs/img/udp_broadcast.png`, `tcp_handshake.png`) |
-| Diễn tập demo trực tiếp 10 phút | Nhóm tự chạy kịch bản demo theo `docs/KE_HOACH.md` mục 8.2 |
-
-## Cấu trúc thư mục
-
-Cấu trúc **phẳng**: mỗi file một việc, chạy được ngay `python lanchat.py` từ thư mục gốc. Không file nào quá 300 dòng.
+Cấu trúc phân tầng **8 module gốc** gọn nhẹ (chạy trực tiếp bằng `python lanchat.py`, mỗi tệp `<= 300` dòng):
 
 ```
 Socket/
-├─ lanchat.py        Chương trình chính: tham số, khởi động thread, bảng lệnh
-├─ config.py         Hằng số dùng chung (cổng, chu kỳ 3 giây, timeout 10 giây...)
-├─ state.py          Dữ liệu dùng chung giữa các thread + lock (người online, kết nối, unread)
-├─ protocol.py       Khung tin TCP: HI / MSG / FILE / BYE, đọc đúng N byte
-├─ discovery.py      UDP: phát/nghe HELLO, danh sách online, /status
-├─ tcp_chat.py       TCP chat: acceptor, thread nhận tin, /chat, gửi tin, /leave
-├─ filetransfer.py   Gửi/nhận file, tiến độ %, thư mục downloads/
-├─ ui.py             Dòng nhập ở cuối, in tin phía trên, đọc từng phím
-├─ downloads/        File nhận được
-├─ exercises/        Bài tập Milestone 1 (TCP echo, UDP gửi/nhận) - chạy được
-├─ tests/            Test tự động + công cụ dựng minh chứng
+├─ lanchat.py        Điểm vào CLI (--name, --port, --bcast), khởi động luồng và bảng lệnh
+├─ config.py         Hằng số hệ thống (cổng UDP 9999, chu kỳ 3s, timeout 10s, khối 64 KB)
+├─ state.py          Kho trạng thái dùng chung bảo vệ bằng Lock (peers, connections, unread)
+├─ protocol.py       Khung tin TCP (HI / MSG / FILE / BYE) và vòng lặp đọc đủ byte
+├─ discovery.py      UDP broadcast phát hiện peer, trạng thái online/away, kiểm tra trùng tên
+├─ tcp_chat.py       TCP acceptor, mỗi kết nối 1 luồng nhận, /chat, /leave, bộ đếm unread
+├─ filetransfer.py   Gửi/nhận file qua kết nối TCP riêng, báo tiến độ 10%, làm sạch tên file
+├─ ui.py             Đọc từng phím vào bộ đệm và cơ chế 3 bước vẽ lại dòng nhập
+├─ downloads/        Thư mục mặc định lưu các tập tin nhận được
+├─ exercises/        Bài tập Milestone 1 (TCP echo, UDP broadcast thử nghiệm)
+├─ tests/            61 kiểm thử tự động + script dựng sơ đồ và xuất báo cáo PDF
 └─ docs/
-   ├─ BAO_CAO.md              Báo cáo kỹ thuật (không có code) kèm hình và minh chứng
-   ├─ HUONG_DAN_DOC_CODE.md   Thứ tự đọc code + luồng từng chức năng (ĐỌC ĐẦU TIÊN)
-   ├─ PROTOCOL.md             Đặc tả giao thức
-   ├─ WIRESHARK.md            Hướng dẫn chụp UDP broadcast + TCP 3-way handshake
-   ├─ KE_HOACH.md             Kế hoạch, phân công, ngân hàng câu vấn đáp, kịch bản demo
-   ├─ NHAT_KY.md              Nhật ký vấn đề đã gặp và thí nghiệm
-   ├─ img/                    Hình dùng trong báo cáo (sơ đồ + hình dựng từ log thật)
-   └─ evidence/               Log chạy thật: kết quả test, phiên chat, byte trên dây, console thật
+   ├─ BAO_CAO.pdf    Báo cáo đồ án hoàn chỉnh (16 trang chuẩn HCMUS, đủ ảnh Wireshark)
+   ├─ BAO_CAO.md     Mã nguồn Markdown của báo cáo (kèm report_cover.html & report_style.css)
+   ├─ PROTOCOL.md    Đặc tả chi tiết giao thức UDP HELLO & 4 frame TCP
+   ├─ img/           Sơ đồ kiến trúc, minh họa terminal và 2 ảnh chụp Wireshark 4.6.4
+   └─ evidence/      Log kiểm thử tự động, console thật, byte trên dây và chạy 2 máy thật
 ```
 
-Mỗi file Python mở đầu bằng khung chú thích: **việc của file / luồng chạy / bẫy hay gặp / đọc tiếp ở đâu**.
-Người mới nên đọc theo `docs/HUONG_DAN_DOC_CODE.md`. Luật giữ cho dự án dễ đọc nằm ở `CLAUDE.md`.
+## Cài đặt & Yêu cầu
 
-## Cài đặt
+Chỉ cần **Python 3.8+** (đã kiểm chứng trên Python 3.11.9; trên macOS/Linux dùng `python3`), **không cần cài thêm gói ngoài**.
 
-Chỉ cần **Python 3.8+** (đã chạy thử trên 3.11.9; trên macOS/Linux dùng `python3`). Không cần cài thư viện nào.
-
-```
+```bash
 python --version
 ```
 
-Nếu báo "Python was not found": cài từ python.org và tick ô **Add python.exe to PATH** (trên macOS dùng `python3`).
+*(Để xuất lại PDF từ `docs/BAO_CAO.md` cần thêm `pymupdf` và Microsoft Edge / Google Chrome: `python tests/make_report_pdf.py`.)*
 
-## Chạy
+## Hướng dẫn chạy
 
-**Một máy, nhiều chương trình** (mỗi chương trình: tên khác nhau + cổng TCP khác nhau), mỗi dòng ở một cửa sổ:
+### 1. Chạy nhiều tiến trình trên một máy (Windows / macOS / Linux)
+Mở 2–3 cửa sổ terminal, mỗi cửa sổ dùng một `--name` và `--port` khác nhau:
 
-```
+```bash
 python lanchat.py --name Huy   --port 5001
 python lanchat.py --name Ngoc  --port 5002
 python lanchat.py --name Phong --port 5003
 ```
 
-Mỗi lần khởi động mất khoảng 3,5 giây vì chương trình nghe xem tên đã có ai dùng chưa (trùng tên sẽ bị từ chối).
-Máy **không có mạng** (offline): thêm `--bcast 127.255.255.255` vào cả ba lệnh.
+*(Nếu máy đang offline, thêm `--bcast 127.255.255.255`; trên macOS dùng `python3` và lưu ý cổng `5000` mặc định thường bị AirPlay Receiver chiếm sẵn nên dùng `--port 5001` trở lên.)*
 
-| Tham số | Ý nghĩa |
+### 2. Chạy trên 2 máy thật (LAN / Hotspot / ZeroTier)
+1. Đặt hai máy vào cùng một phân đoạn mạng (Wi-Fi/hotspot điện thoại hoặc ZeroTier LAN).
+2. Chạy chương trình với tên khác nhau trên hai máy; nếu máy có nhiều card ảo (WSL, VPN, ZeroTier) hoặc trên macOS, chỉ rõ địa chỉ broadcast của đúng mạng dùng `--bcast`:
+   - Windows: `python lanchat.py --name Huy --bcast 10.19.255.255`
+   - macOS: `python3 lanchat.py --name Ngoc --port 5001 --bcast 10.19.255.255`
+3. Lần đầu chạy, bấm **Allow** nếu Windows Firewall hoặc macOS Local Network hỏi quyền.
+4. Tìm địa chỉ broadcast nhanh: `ipconfig` (Windows) hoặc `ifconfig en0 | grep broadcast` (macOS).
+
+| Tham số CLI | Ý nghĩa |
 |---|---|
-| `--name` | Tên hiển thị, bắt buộc, duy nhất, không dấu cách, không có `\|`, tối đa 20 ký tự |
-| `--port` | Cổng TCP của mình (mặc định 5000) |
-| `--bcast` | Địa chỉ broadcast UDP (mặc định 255.255.255.255) |
+| `--name` | Tên hiển thị, bắt buộc, duy nhất, không dấu cách, không chứa `\|`, tối đa 20 ký tự |
+| `--port` | Cổng TCP lắng nghe của máy mình (mặc định `5000`) |
+| `--bcast` | Địa chỉ broadcast UDP (mặc định `255.255.255.255`) |
 
-### Chạy trên 2 máy (Windows / macOS)
+## Các lệnh trong chương trình
 
-1. Hai máy cùng một mạng (nên dùng **hotspot điện thoại** hoặc router riêng).
-2. Mỗi máy chạy `python lanchat.py --name <tên khác nhau>` (trên macOS thay `python` bằng `python3`); không cần `--port` vì hai máy khác nhau.
-3. Vài giây sau mỗi máy phải thấy `[*] <tên kia> is online`. Gõ `/list`, `/chat <tên>`, rồi chat.
-
-Nếu **không thấy nhau**:
-- **Windows Firewall**: lần đầu chạy Windows hỏi quyền → bấm **Allow** cho mạng **Private**; và đặt mạng đang dùng là *Private*.
-- **macOS Local Network**: lần đầu chạy nếu macOS hỏi quyền truy cập mạng nội bộ → bấm **Allow**.
-- **Wi-Fi trường / ký túc xá** thường bật *client isolation* (các máy không thấy nhau) → dùng hotspot điện thoại.
-- Máy có nhiều card mạng (VPN, WSL, Hyper-V): thêm `--bcast <địa chỉ broadcast của mạng>`, ví dụ `--bcast 192.168.1.255`. Xem địa chỉ bằng `ipconfig` (Windows) hoặc `ifconfig en0 | grep broadcast` (macOS).
-
-## Lệnh trong chương trình
-
-| Lệnh | Mô tả |
+| Lệnh | Chức năng |
 |---|---|
-| `/list` | Hiện người online (số, tên, IP, trạng thái, số tin chưa đọc) |
-| `/chat <tên\|số>` | Mở chat với người đó (kết nối TCP); chuyển người khác không đóng kết nối cũ |
-| `<văn bản>` | Gửi tin cho người đang chat |
-| `/send <file>` | Gửi file cho người đang chat (đường dẫn có dấu cách cũng được) |
-| `/leave` | Đóng chat hiện tại |
-| `/status <online\|away>` | Đổi trạng thái (gửi qua UDP) |
-| `/help` | Liệt kê lệnh |
-| `/quit` | Thoát |
-
-Ví dụ phiên chạy thật: `docs/evidence/session_TestA.txt`. File nhận được nằm trong `downloads/`.
+| `/list` | Hiển thị danh sách peer online (số thứ tự, tên, IP, trạng thái, số tin chưa đọc) |
+| `/chat <tên\|số>` | Mở hoặc chuyển sang cửa sổ chat với peer; kết nối cũ vẫn giữ ngầm |
+| `<văn bản>` | Gửi tin nhắn tới đối tác đang chat |
+| `/send <file>` | Gửi tập tin tới đối tác đang chat qua kết nối TCP riêng kèm tiến độ % |
+| `/leave` | Đóng cuộc trò chuyện hiện tại |
+| `/status <online\|away>` | Đổi trạng thái hiện diện và quảng bá ngay qua UDP |
+| `/help` | Hiển thị danh sách lệnh |
+| `/quit` | Thoát chương trình an toàn |
 
 ## Kiểm thử
 
-```
+Chạy toàn bộ **61 kiểm thử tự động** (đơn vị, kiến trúc AST, đầu-cuối 3 peer và byte trên dây):
+
+```bash
 python -m unittest discover -s tests -t . -v
 ```
 
-Lệnh trên chạy 61 test: giao thức, gói HELLO, kho dữ liệu, tên file an toàn, nhận file đứt giữa chừng, vẽ lại dòng nhập,
-các luật tổ chức dự án, và **4 test chạy chương trình thật** (cần UDP cổng 9999 rảnh; ~25 giây). Chỉ chạy phần không cần mạng:
+Nếu cổng UDP `9999` đang có tiến trình chat thật chạy ngầm, có thể chạy nhanh 57 test không cần mạng:
 
-```
-set SKIP_NETWORK_TESTS=1
-python -m unittest discover -s tests -t . -v
+```powershell
+$env:SKIP_NETWORK_TESTS="1"; python -m unittest discover -s tests -t . -v
 ```
 
-Lưu lại minh chứng mới (log, byte trên dây) rồi dựng lại hình trong báo cáo:
+Dựng lại minh chứng và ảnh báo cáo:
 
-```
-set SAVE_EVIDENCE_TO=docs/evidence
-python -m unittest discover -s tests -t .
-python tests/manual_console_check.py
+```bash
+python tests/make_diagrams.py
+python tests/make_diagrams_proto.py
 python tests/make_terminal_figures.py
+python tests/make_report_pdf.py
 ```
 
-`tests/manual_console_check.py` (chỉ Windows) bơm phím thật vào một console thật để kiểm tra "gõ dở mà tin vẫn đến".
+## Tổng hợp kết quả đạt được
 
-- **macOS cổng 5000 (AirPlay Receiver):** Nếu chạy `lanchat.py` không truyền `--port` báo lỗi cổng đã bị dùng do dịch vụ AirPlay (`ControlCenter`) chiếm sẵn cổng `5000`, thêm `--port 5001` (gói `HELLO` tự gửi số cổng mới cho peer khác).
-
-## Sản phẩm cần nộp (đối chiếu mục 7 của đề)
-
-| Sản phẩm | Nơi có | Tình trạng |
-|---|---|---|
-| Source code + README (cài đặt, chạy, test) | repo này | Xong |
-| Báo cáo kiến trúc, thread, framing, khó khăn và giải pháp | `docs/BAO_CAO.pdf` | Đã xuất PDF 16 trang (`python tests/make_report_pdf.py`) |
-| Ảnh Wireshark: UDP broadcast + bắt tay 3 bước TCP, kèm giải thích | `docs/img/udp_broadcast.png`, `tcp_handshake.png` | Đã chụp (Wireshark 4.6.4) & đưa vào báo cáo mục 7 |
-| Demo trực tiếp 10 phút, ≥ 2 máy | `docs/KE_HOACH.md` mục 8.2 | Đã test 2 máy thật Windows ↔ macOS; nhóm diễn tập demo |
-
-## Tiến độ
-
-- [x] **M1** TCP echo + UDP gửi/nhận (`exercises/`)
-- [x] **M2** UDP discovery, `/list`, `/status` — đã kiểm chứng 1 máy, Windows ↔ Ubuntu và Windows ↔ macOS
-- [x] **M3** TCP chat hai chiều, `/leave`, nhiều người, unread
-- [x] **M4** Gõ dở mà tin vẫn đến (`msvcrt` Windows, `termios` Linux `pty` & macOS thật); gửi file song song chat
-- [x] **M5** Xử lý lỗi, 61/61 test trên Windows & macOS, ảnh Wireshark và báo cáo PDF 16 trang
-
-## Hạn chế đã biết
-
-Dòng gõ dài hơn bề rộng cửa sổ, emoji (ký tự rộng), phím mũi tên/Home/End và ký tự `'à'` (`\xe0` trùng tiền tố phím đặc biệt Windows `msvcrt.getwch()`) chưa hỗ trợ; "Done" khi gửi file nghĩa là đã đưa hết byte cho TCP. Danh sách đầy đủ: `docs/BAO_CAO.md` mục 9.
-
-## Làm việc nhóm với Git (cho người mới)
-
-```
-git pull                                 # 1. luôn lấy bản mới nhất TRƯỚC khi sửa
-git add <các file bạn đã sửa>            # 2. thêm đúng file của mình (tránh "git add ." khi chưa xem lại)
-git commit -m "discovery: sửa thông báo"  # 3. thông điệp ngắn, nói rõ làm gì
-git pull                                 # 4. lấy thay đổi của bạn bè (nếu có)
-git push                                 # 5. đẩy lên GitHub
-```
-
-Commit nhỏ, thường xuyên. Muốn sửa file của người khác thì nhắn họ trước. Gặp "conflict": đừng hoảng, mở file thấy
-`<<<<<<<` và sửa tay; không chắc thì hỏi nhóm.
+- **61/61 test tự động** đạt trên cả **Windows 11** và **macOS** (`tests/`).
+- **Kiểm chứng thực địa 2 máy khác HĐH:** Windows 11 ↔ Ubuntu 26.04 (truyền file `5 MB` khớp SHA-256) và 2 laptop vật lý **Windows 11 ↔ macOS** qua ZeroTier (chat tiếng Việt, `termios` giữ nguyên dòng gõ dở trên Terminal thật, gửi nhận `6,4 MB` & `2,8 MB` khớp SHA-256 `25CE193D...03BB`).
+- **Phân tích Wireshark 4.6.4:** đã bắt và chú thích đầy đủ gói UDP broadcast `HELLO` (`udp.port == 9999`) và bắt tay 3 bước TCP (`SYN`, `SYN-ACK`, `ACK`) + frame `HI` trong [docs/BAO_CAO.pdf](docs/BAO_CAO.pdf).
+- **Hạn chế đã biết:** chưa hỗ trợ dòng gõ dài tràn chiều rộng console, emoji rộng kép, phím mũi tên/Home/End; trên `cmd.exe` Windows, `msvcrt.getwch()` dùng `\xe0` làm tiền tố phím đặc biệt nên xung đột với mã Unicode `U+00E0` (`'à'`); `"Done"` phía gửi phản ánh đã đẩy hết byte xuống TCP buffer; dữ liệu truyền dạng rõ chưa bọc TLS.

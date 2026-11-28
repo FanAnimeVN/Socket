@@ -1,9 +1,8 @@
 """
 tcp_chat.py - Chat qua TCP: nhận kết nối, nhận tin, mở/đóng chat, gửi tin.
 
-Người phụ trách giải thích khi vấn đáp: HUY          Người review (teach-back): PHONG
-Điểm rubric liên quan: TCP chat (20% - điểm cao nhất), Error handling (10%)
-Đọc trước: đề mục 3.3, 5.1, 5.3; protocol.py. ĐỌC TIẾP: filetransfer.py (nơi nhận file khi kết nối là kiểu "file").
+Phụ trách: Lê Nhật Huy (25127198)
+ĐỌC TIẾP: protocol.py và filetransfer.py (nơi nhận file khi kết nối là kiểu "file").
 
 BỨC TRANH CHUNG (đề mục 5.1: mỗi kết nối TCP có thread nhận riêng, "TCP receiver one per connection")
   Thread acceptor : CHỜ accept(). Mỗi kết nối mới -> tạo MỘT thread riêng chạy handle_connection.
