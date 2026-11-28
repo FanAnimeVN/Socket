@@ -2,9 +2,9 @@
 tests/manual_console_check.py - KIỂM TRA CHẠY TAY (chỉ Windows): bơm phím THẬT vào một console THẬT.
 
 Các test khác giả lập phím và màn hình. File này kiểm tra đường thật: msvcrt.getwch + mã ANSI trên console Windows.
-Cách làm: chạy lanchat.py trong một console ẩn (tên "Con"), dùng WriteConsoleInputW để "bấm phím" vào đó, và đọc lại
-nội dung màn hình console bằng ReadConsoleOutputCharacterW. Một instance thứ hai ("Peer") gửi tin cho Con đúng lúc Con
-đang gõ dở "you can che" -> kết quả phải là: tin chen lên trên, dòng nhập "> you can che" được vẽ lại nguyên vẹn.
+Cách làm: chạy lanchat.py trong một console ẩn (tên "Huy"), dùng WriteConsoleInputW để "bấm phím" vào đó, và đọc lại
+nội dung màn hình console bằng ReadConsoleOutputCharacterW. Một instance thứ hai ("Ngoc") gửi tin cho Huy đúng lúc Huy
+đang gõ dở "ổn áp quá trời rồ" -> kết quả phải là: tin chen lên trên, dòng nhập "> ổn áp quá trời rồ" giữ nguyên vẹn.
 
 Chạy:   python tests/manual_console_check.py
 Kết quả lưu ở docs/evidence/console_typing_while_receiving.txt (minh chứng cho báo cáo).
@@ -120,12 +120,12 @@ def main():
         print("This check only works on Windows.")
         return 1
     report = ["MINH CHUNG: go phim THAT trong console Windows THAT (tests/manual_console_check.py)", ""]
-    peer = Instance("Peer", BCAST)
-    con = subprocess.Popen([sys.executable, "lanchat.py", "--name", "Con", "--port", str(free_port()), "--bcast", BCAST],
+    peer = Instance("Ngoc", BCAST)
+    con = subprocess.Popen([sys.executable, "lanchat.py", "--name", "Huy", "--port", str(free_port()), "--bcast", BCAST],
                            cwd=ROOT, creationflags=CREATE_NO_WINDOW)
     try:
         time.sleep(7)                                             # chờ cả hai qua bước kiểm tra tên và thấy nhau
-        peer.say("/chat Con")
+        peer.say("/chat Huy")
         time.sleep(1)
         K32.FreeConsole()
         if not K32.AttachConsole(con.pid):
@@ -133,17 +133,17 @@ def main():
         h_in, h_out = open_console_handle("CONIN$"), open_console_handle("CONOUT$")
 
         report += ["[1] Man hinh luc khoi dong:"] + read_screen(h_out)
-        type_text(h_in, "/chat Peer")
+        type_text(h_in, "/chat Ngoc")
         press_enter(h_in)
         time.sleep(1)
-        type_text(h_in, "you can che")                            # gõ dở ...
+        type_text(h_in, "ổn áp quá trời rồ")                      # gõ dở ...
         time.sleep(0.5)
-        peer.say("ok, which part?")                               # ... đúng lúc này có tin đến
+        peer.say("ủa chạy mượt chưa bro?")                        # ... đúng lúc này có tin đến
         time.sleep(1.2)
-        report += ["", "[2] Tin den luc dang go do 'you can che' (dong cuoi phai la '> you can che'):"] + read_screen(h_out)
+        report += ["", "[2] Tin den luc dang go do 'ổn áp quá trời rồ' (dong cuoi phai giu nguyen):"] + read_screen(h_out)
         press_backspace(h_in)
         press_backspace(h_in)
-        type_text(h_in, "ck tiếng Việt ế")                       # gõ tiếp, có tiếng Việt
+        type_text(h_in, "luôn à, bao mượt")                       # gõ tiếp, có 'à' & tiếng Việt
         press_enter(h_in)
         time.sleep(1)
         report += ["", "[3] Sau 2 lan Backspace, go tiep va bam Enter:"] + read_screen(h_out)
@@ -154,9 +154,9 @@ def main():
         K32.FreeConsole()
         if con.poll() is None:
             con.kill()
-        peer_lines = [line for line in peer.lines if "Con" in line]
+        peer_lines = [line for line in peer.lines if "Huy" in line]
         peer.stop()
-    report += ["", "[4] Peer (instance thu hai) nhan duoc:"] + peer_lines
+    report += ["", "[4] Ngoc (instance thu hai) nhan duoc:"] + peer_lines
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
     with open(OUTPUT, "w", encoding="utf-8") as f:
         f.write("\n".join(report) + "\n")

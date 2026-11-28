@@ -1,0 +1,53 @@
+MINH CHUNG: man hinh cua Huy trong test dau-cuoi (tests/test_end_to_end.py)
+
+[*] Checking that the name 'Huy' is free (3.5 s) ...
+[*] Listening on TCP port 64620
+[*] Broadcasting presence on UDP port 9999 (to 127.255.255.255)
+[*] Type /help for the list of commands
+[*] Phong is online
+[*] Ngoc is online
+  1. Ngoc   (127.0.0.1)  online
+  2. Phong  (127.0.0.1)  online
+[*] Connected to Ngoc (127.0.0.1:64621)
+[Huy] alo deadline tới nơi | cứu cứu
+[Ngoc] chill đi bro, xong hết r nè
+[*] New message from Phong (1 unread)
+  1. Ngoc   (127.0.0.1)  online  <- chatting
+  2. Phong  (127.0.0.1)  online  [1 unread]
+[*] Switched to Phong
+[*] 1 unread:
+[Phong] ê Huy ơi trà sữa ko :))
+[*] Switched to Ngoc
+[*] Recent messages:
+[Huy] alo deadline tới nơi | cứu cứu
+[Ngoc] chill đi bro, xong hết r nè
+[*] Your status is now away
+[Huy] đang bắn file 3MB, vẫn chat mượt nè
+[*] Sending bao cao nhom 3.1.bin (3.0 MB) ...
+[*] Sending bao cao nhom 3.1.bin ... 10%
+[*] Sending bao cao nhom 3.1.bin ... 20%
+[*] Sending bao cao nhom 3.1.bin ... 31%
+[*] Sending bao cao nhom 3.1.bin ... 41%
+[*] Sending bao cao nhom 3.1.bin ... 52%
+[*] Sending bao cao nhom 3.1.bin ... 62%
+[*] Sending bao cao nhom 3.1.bin ... 72%
+[*] Sending bao cao nhom 3.1.bin ... 83%
+[*] Sending bao cao nhom 3.1.bin ... 93%
+[*] Sending bao cao nhom 3.1.bin (3.0 MB) ... 100%  Done.
+[!] No online user 'Nobody'. Type /list to see who is online.
+[!] File not found: no_such_file.xyz
+[!] Unknown command: /foo
+Commands (text without / is sent as a chat message):
+  /list                  show online users
+  /chat <name|number>    open a chat with a user
+  /send <file>           send a file to the current chat partner
+  /leave                 close the current chat
+  /status <online|away>  change your status
+  /help                  show this help
+  /quit                  exit the program
+[!] You cannot chat with yourself.
+[*] Ngoc left the chat. Chat closed.
+[*] Phong disconnected (connection lost).
+[!] Cannot connect to Phong: [WinError 10061] No connection could be made because the target machine actively refused it
+[*] Phong went offline
+[*] Bye!

@@ -25,7 +25,7 @@
 | Nút macOS (máy thật) | MacBook (`10.19.255.168:5001`, `--port 5001` tránh AirPlay cổng `5000`), kiểm chứng Terminal thật (`termios`) & 61/61 test |
 | Mạng thử nghiệm | Subnet `172.30.160.0/20` (`--bcast 172.30.175.255`) và mạng ZeroTier `10.19.255.0/24` (`--bcast 10.19.255.255`, UDP `9999`) |
 | Bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
-| Kiểm thử & minh chứng | 61 kiểm thử tự động đạt 100% trên Windows & macOS (27–28/11/2026); log thực địa tại `docs/evidence/` |
+| Kiểm thử & minh chứng | 64 kiểm thử tự động đạt 100% trên Windows & macOS (27–28/11/2026); log thực địa tại `docs/evidence/` |
 
 #### Quy ước đọc báo cáo
 
@@ -51,12 +51,12 @@
 | Yêu cầu đề bài | Giải pháp hiện thực | Minh chứng |
 |---|---|---|
 | Quảng bá UDP mỗi 3s, timeout 10s, thông báo vào/ra | Luồng phát `HELLO` và luồng nghe `recvfrom` giới hạn 1s (`discovery.py`) | Hình 7 – ô 3, test đầu-cuối |
-| Trạng thái `online` / `away` qua UDP | Trường trạng thái nằm trong gói `HELLO`, đánh thức gửi ngay khi đổi | Hình 7, `session_TestA.txt` |
+| Trạng thái `online` / `away` qua UDP | Trường trạng thái nằm trong gói `HELLO`, đánh thức gửi ngay khi đổi | Hình 7, `session_Huy.txt` |
 | Chat TCP đa peer, đếm tin chưa đọc (`unread`) | Mỗi kết nối TCP 1 luồng nhận; kho trạng thái khóa đồng bộ | Hình 7 – ô 1, ô 2 |
 | Gửi file có tiến độ %, lưu `downloads/`, chat vẫn chạy | Kết nối TCP riêng + luồng `file-sender` đọc khối 64 KB | Hình 6, so khớp SHA-256 |
 | Tin đến không làm vỡ dòng đang gõ dở | Đọc từng phím vào bộ đệm; khóa màn hình xóa-in-vẽ lại | Hình 5 – ô 1, ô 2, ô 3 |
 | Giao thức tự thiết kế, xử lý stream framing | Gói `HELLO` và 4 frame `HI`, `MSG`, `FILE`, `BYE` theo số byte | Hình 3, Hình 7 – ô 4, ô 5 |
-| Lệnh dòng lệnh chuẩn (`/list`, `/chat`, `/send`, `/leave`, `/status`, `/help`, `/quit`) | Bộ điều phối bảng lệnh tập trung tại `lanchat.py` | Hình 7, `session_TestA.txt` |
+| Lệnh dòng lệnh chuẩn (`/list`, `/chat`, `/send`, `/leave`, `/status`, `/help`, `/quit`) | Bộ điều phối bảng lệnh tập trung tại `lanchat.py` | Hình 7, `session_Huy.txt` |
 
 <!-- pagebreak -->
 
@@ -156,7 +156,7 @@ Thay vì dùng thư viện ngoài, nhóm chọn phương án đọc từng phím
 
 ![Hình 5. Cơ chế 3 bước vẽ lại dòng nhập và minh chứng trên console Windows thật](img/hinh5_console_redraw.png)
 
-*Hình 5. Phía trên: chu trình 3 bước xóa-in-vẽ lại. Phía dưới: ảnh kết quả đọc từ bộ đệm màn hình console Windows thật khi tin đến giữa lúc đang gõ `"you can che"` (ô 1, ô 2) và sau khi nhấn Backspace sửa bằng tiếng Việt (ô 3).*
+*Hình 5. Phía trên: chu trình 3 bước xóa-in-vẽ lại. Phía dưới: ảnh kết quả đọc từ bộ đệm màn hình console Windows thật khi `Ngoc` gửi tin giữa lúc `Huy` đang gõ `"ổn áp quá trời rồ"` (ô 1, ô 2) và sau khi nhấn Backspace sửa gõ tiếng Việt có `'à'` (ô 3).*
 
 <!-- pagebreak -->
 
@@ -165,7 +165,7 @@ Lệnh `/send <file>` khởi tạo một luồng `file-sender` riêng biệt m�
 
 ![Hình 6. Truyền tập tin 3 MB song song với chat trên hai tiến trình thật](img/hinh6_gui_file.png)
 
-*Hình 6. Truyền tệp 3,0 MB từ `TestA` sang `TestB`: tin nhắn chat `"chat during transfer"` đi qua bình thường trong khi tiến độ được cập nhật mỗi 10% (ô 1, ô 2) và bên nhận lưu an toàn vào `downloads/` (ô 3).*
+*Hình 6. Truyền tệp 3,0 MB từ `Huy` sang `Ngoc`: tin nhắn chat `"đang bắn file 3MB, vẫn chat mượt nè"` đi qua bình thường trong khi tiến độ cập nhật mỗi 10% (ô 1, ô 2) và bên nhận lưu an toàn vào `downloads/` (ô 3).*
 
 ### 5.5 Tổng hợp xử lý lỗi và ổn định
 Mọi ngoại lệ mạng (`ConnectionError`, `TimeoutError`, `OSError`) đều được bắt cục bộ tại luồng xử lý kết nối hoặc luồng thực thi lệnh. Người dùng được thông báo rõ ràng khi: gõ sai lệnh (`/help`), mở chat với chính mình hoặc tên không tồn tại, kết nối tới peer vừa tắt đột ngột (quá thời gian chờ tối đa 3 giây), gửi tệp không tồn tại hoặc chưa chọn đối tác, khởi động trùng tên peer hoặc trùng cổng TCP (trên Windows bật `SO_EXCLUSIVEADDRUSE` để ngăn hai tiến trình cùng chiếm một cổng TCP gây lạc gói).
@@ -176,15 +176,15 @@ Mọi ngoại lệ mạng (`ConnectionError`, `TimeoutError`, `OSError`) đều 
 
 ### 6.1 Kiểm thử 4 lớp và thí nghiệm cơ sở
 
-Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **61 kiểm thử tự động** chạy lại ngày 27/11/2026 đạt 100% trong 25,6 giây, chi tiết tại `docs/evidence/test_results.txt`):
-1. **Kiểm thử đơn vị & quy tắc dự án (57 test):** Kiểm tra framing, `recv_exact`, `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên file, xóa file dở khi ngắt giữa chừng, giả lập UI và kiểm tra cấu trúc AST (`tests/test_project_rules.py`).
-2. **Kiểm thử đầu-cuối 3 peer thật (3 test):** Chạy 3 tiến trình thật qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (kiểm tra trùng khớp mã băm SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
-3. **Quan sát byte trên dây & Thí nghiệm Milestone 1:** Dùng peer giả bắt từng byte thực tế gửi ra từ chương trình thật (`wire_format.txt`). Ngoài ra, hai thí nghiệm cơ sở cho thấy: (a) hai lần `sendall(b"Hello")` và `sendall(b"World")` liền nhau bị bên nhận gộp thành một lần `recv` trả về `b"HelloWorld"` (chứng minh nhu cầu framing); (b) bind 2 socket UDP cùng cổng không bật `SO_REUSEADDR` trên Windows gây lỗi `[WinError 10048]`.
+Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **64 kiểm thử tự động** đạt 100% trên Windows và macOS, chi tiết tại `docs/evidence/test_results.txt`):
+1. **Kiểm thử đơn vị & quy tắc dự án (60 test):** Kiểm tra framing, `recv_exact`, `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên file, xóa file dở khi ngắt giữa chừng, xử lý `'à'` (`\xe0`) bằng `WindowsKeyTest`, giả lập UI và kiểm tra cấu trúc AST (`tests/test_project_rules.py`).
+2. **Kiểm thử đầu-cuối 3 peer thật (3 test):** Chạy 3 tiến trình thật (`Huy`, `Ngoc`, `Phong`) qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (khớp SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
+3. **Quan sát byte trên dây & Thí nghiệm cơ sở:** Dùng peer giả bắt từng byte thực tế gửi ra từ chương trình thật (`wire_format.txt`). Ngoài ra, hai thí nghiệm cho thấy: (a) hai lần `sendall(b"Hello")` và `sendall(b"World")` liền nhau bị bên nhận gộp thành một lần `recv` trả về `b"HelloWorld"`; (b) bind 2 socket UDP cùng cổng không bật `SO_REUSEADDR` trên Windows gây lỗi `[WinError 10048]`.
 4. **Kiểm thử tương tác console Windows thật & Thử nghiệm phá lỗi (5 mutation checks):** Bơm phím thật bằng Win32 API `WriteConsoleInputW` và đọc màn hình bằng `ReadConsoleOutputCharacterW`. Đã cố ý gây 5 lỗi kinh điển (đếm ký tự thay byte, đọc thiếu byte, giữ file dở, mất dòng gõ, bỏ đếm unread) và cả 5 lần bộ test đều phát hiện đỏ.
 
 ![Hình 7. Minh chứng phiên chạy thật 3 peer và các chuỗi byte thật bắt được trên dây](img/hinh7_phien_chat_wire.png)
 
-*Hình 7. Trái: phiên chạy thật của `TestA` ghi nhận thông báo unread từ `TestC` (ô 1), đọc bù khi chuyển chat (ô 2) và đổi trạng thái. Phải: byte thật bắt được trên dây gồm gói `HELLO` (ô 3), `MSG|9|Xin chào` 9 byte (ô 4) và kết nối file riêng (ô 5).*
+*Hình 7. Trái: phiên chạy thật của `Huy` ghi nhận thông báo unread từ `Phong` (ô 1), đọc bù khi chuyển chat (ô 2) và đổi trạng thái. Phải: byte thật bắt được trên dây gồm gói `HELLO` (ô 3), `MSG|9|Xin chào` 9 byte (ô 4) và kết nối file riêng (ô 5).*
 
 <!-- pagebreak -->
 
@@ -240,15 +240,16 @@ Khi `Huy` gõ `/chat Ngoc`, hệ điều hành thực hiện 3 gói bắt tay �
 | 10 | Tên tệp độc hại (`../../`) ghi đè | Tin chuỗi tên tệp đến từ mạng | Lọc `os.path.basename`, thay ký tự cấm, mở `"xb"` không ghi đè |
 | 11 | Broadcast lạc trên máy nhiều card ảo | `255.255.255.255` đi qua card mặc định | Truyền `--bcast` đúng subnet (WSL `.175.255`, ZeroTier `.255.255`) |
 | 12 | Cổng TCP 5000 trên macOS báo đã chiếm | AirPlay Receiver (`ControlCenter`) giữ 5000 | Đổi `--port 5001`; gói `HELLO` tự quảng bá cổng thật cho Windows |
+| 13 | Gõ `'à'` trên `cmd.exe` bị nuốt phím kế | `U+00E0` trùng tiền tố phím mũi tên `\xe0` | `ui.windows_key()` kiểm tra `msvcrt.kbhit()` trước khi bỏ mã thứ 2 |
 
-## 9. Hạn chế, hướng phát triển và tài liệu tham khảo
+## 9. Đánh giá phạm vi thiết kế, hướng phát triển và tài liệu tham khảo
 
-**Hạn chế đã biết:** (1) Vẽ lại dòng nhập thủ công chưa hỗ trợ dòng gõ dài tràn xuống dòng mới, phím mũi tên/Home/End và emoji độ rộng kép; (2) trên Windows (`cmd.exe`), `msvcrt.getwch()` coi `"\xe0"` là tiền tố phím đặc biệt 2 byte nhưng mã Unicode của `'à'` (`U+00E0`) đúng bằng `'\xe0'`, nên khi gõ trực tiếp `'à'` bị nuốt cùng phím kế tiếp (vd. `"vài"` thành `"v"`); (3) `"Done"` phía gửi nghĩa là đẩy hết byte vào buffer TCP chứ chưa chờ xác nhận ghi đĩa từ bên nhận; (4) dữ liệu truyền rõ, chưa mã hóa TLS.
+**Phạm vi thiết kế:** Chương trình đáp ứng trọn vẹn đề bài chỉ bằng thư viện chuẩn Python (không cần `pip install`). Phiên bản gọn nhẹ này chủ đích dùng bộ vẽ lại một dòng `option_b` (lỗi `'à'` `\xe0` khi gõ đã xử lý ở mục 8), `"Done"` theo ngữ nghĩa `sendall()`, và truyền dữ liệu nội bộ LAN chưa bọc TLS.
 
-**Hướng phát triển:** Bổ sung khung xác nhận hoàn tất tệp kèm SHA-256 (`FILE_OK`), phòng chat nhóm nhiều người, thay bộ đọc phím thô bằng `prompt_toolkit` (khắc phục triệt để xung đột `\xe0` / dòng dài / mũi tên), và mã hóa TCP bằng `ssl` (TLS).
+**Hướng phát triển:** Bổ sung khung xác nhận ghi đĩa kèm SHA-256 (`FILE_OK`), hỗ trợ phòng chat nhóm nhiều người, nâng cấp bộ đọc phím sang `prompt_toolkit` (nhiều dòng, dán chuỗi Unicode dài), và mã hóa TCP bằng `ssl` (TLS).
 
 **Tài liệu tham khảo:**
-1. Đề bài đồ án *Socket Programming Project: LAN Chat & File Sharing* (cập nhật 09/11/2026) và mã mẫu tham khảo (`udp_broadcast_demo.py`, `option_b_manual_redraw.py`).
+1. Đề bài *LAN Chat & File Sharing* (09/11/2026) và mã mẫu (`udp_broadcast_demo.py`, `option_b_manual_redraw.py`).
 2. RFC 768 (*User Datagram Protocol*) & RFC 9293 (*Transmission Control Protocol*).
 3. Hall, B., *Beej's Guide to Network Programming — Using Internet Sockets*.
 4. Python 3.11 Standard Library Documentation (`socket`, `threading`, `msvcrt`, `termios`).

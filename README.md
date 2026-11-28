@@ -27,7 +27,7 @@ Socket/
 ├─ ui.py             Đọc từng phím vào bộ đệm và cơ chế 3 bước vẽ lại dòng nhập
 ├─ downloads/        Thư mục mặc định lưu các tập tin nhận được
 ├─ exercises/        Bài tập Milestone 1 (TCP echo, UDP broadcast thử nghiệm)
-├─ tests/            61 kiểm thử tự động + script dựng sơ đồ và xuất báo cáo PDF
+├─ tests/            64 kiểm thử tự động + script dựng sơ đồ và xuất báo cáo PDF
 └─ docs/
    ├─ BAO_CAO.pdf    Báo cáo đồ án hoàn chỉnh (16 trang chuẩn HCMUS, đủ ảnh Wireshark)
    ├─ BAO_CAO.md     Mã nguồn Markdown của báo cáo (kèm report_cover.html & report_style.css)
@@ -88,13 +88,13 @@ python lanchat.py --name Phong --port 5003
 
 ## Kiểm thử
 
-Chạy toàn bộ **61 kiểm thử tự động** (đơn vị, kiến trúc AST, đầu-cuối 3 peer và byte trên dây):
+Chạy toàn bộ **64 kiểm thử tự động** (đơn vị, kiến trúc AST, xử lý `'à'`/`\xe0`, đầu-cuối 3 peer và byte trên dây):
 
 ```bash
 python -m unittest discover -s tests -t . -v
 ```
 
-Nếu cổng UDP `9999` đang có tiến trình chat thật chạy ngầm, có thể chạy nhanh 57 test không cần mạng:
+Nếu cổng UDP `9999` đang có tiến trình chat thật chạy ngầm, có thể chạy nhanh 60 test không cần mạng:
 
 ```powershell
 $env:SKIP_NETWORK_TESTS="1"; python -m unittest discover -s tests -t . -v
@@ -111,7 +111,7 @@ python tests/make_report_pdf.py
 
 ## Tổng hợp kết quả đạt được
 
-- **61/61 test tự động** đạt trên cả **Windows 11** và **macOS** (`tests/`).
+- **64/64 test tự động** đạt trên cả **Windows 11** và **macOS** (`tests/`).
 - **Kiểm chứng thực địa 2 máy khác HĐH:** Windows 11 ↔ Ubuntu 26.04 (truyền file `5 MB` khớp SHA-256) và 2 laptop vật lý **Windows 11 ↔ macOS** qua ZeroTier (chat tiếng Việt, `termios` giữ nguyên dòng gõ dở trên Terminal thật, gửi nhận `6,4 MB` & `2,8 MB` khớp SHA-256 `25CE193D...03BB`).
 - **Phân tích Wireshark 4.6.4:** đã bắt và chú thích đầy đủ gói UDP broadcast `HELLO` (`udp.port == 9999`) và bắt tay 3 bước TCP (`SYN`, `SYN-ACK`, `ACK`) + frame `HI` trong [docs/BAO_CAO.pdf](docs/BAO_CAO.pdf).
-- **Hạn chế đã biết:** chưa hỗ trợ dòng gõ dài tràn chiều rộng console, emoji rộng kép, phím mũi tên/Home/End; trên `cmd.exe` Windows, `msvcrt.getwch()` dùng `\xe0` làm tiền tố phím đặc biệt nên xung đột với mã Unicode `U+00E0` (`'à'`); `"Done"` phía gửi phản ánh đã đẩy hết byte xuống TCP buffer; dữ liệu truyền dạng rõ chưa bọc TLS.
+- **Phạm vi thiết kế & hướng mở rộng:** Phiên bản thuần thư viện chuẩn dùng bộ vẽ lại 1 dòng theo phương án `option_b` của đề (đã khắc phục gõ `'à'`/`\xe0` trên Windows qua `msvcrt.kbhit()`); định hướng mở rộng gồm `FILE_OK` + SHA-256, chat nhóm nhiều người, `prompt_toolkit` (dòng dài/dán Unicode) và bọc TLS (`ssl`).

@@ -24,7 +24,7 @@ BỐN LƯU Ý KỸ THUẬT:
   3. Windows: phím đặc biệt (mũi tên, F1...) trả về 2 mã: "\\x00" hoặc "\\xe0" rồi mã thứ hai -> đọc bỏ mã thứ hai.
      Nhưng chữ "à" cũng có mã "\\xe0" -> chỉ coi là phím đặc biệt khi mã thứ hai ĐÃ chờ sẵn (xem windows_key).
      os.system("") bật mã ANSI cho console Windows.
-  4. Hạn chế đã biết: dòng gõ dài hơn bề rộng cửa sổ, ký tự rộng/emoji, mũi tên/Home/End và ký tự 'à' (U+00E0 == "\\xe0").
+  4. Hạn chế đã biết: dòng gõ dài hơn bề rộng cửa sổ, ký tự rộng/emoji, mũi tên/Home/End và dán chuỗi chứa 'à' trên cmd.exe.
 CHẾ ĐỘ THƯỜNG: nếu đầu vào không phải console thật (chạy qua pipe, ví dụ test tự động) thì bỏ mã ANSI và dấu nhắc,
   đọc từng DÒNG bằng sys.stdin.
 """

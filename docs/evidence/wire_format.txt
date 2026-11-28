@@ -1,8 +1,8 @@
 MINH CHUNG: byte THAT tren day (tests/test_wire_format.py)
 
-[UDP] datagram captured on port 9999 (from 127.0.0.1:50308)
-   text: b'HELLO|Wire|60345|online'
-   hex : 48 45 4c 4c 4f 7c 57 69 72 65 7c 36 30 33 34 35 7c 6f 6e 6c 69 6e 65
+[UDP] datagram captured on port 9999 (from 127.0.0.1:61619)
+   text: b'HELLO|Wire|59628|online'
+   hex : 48 45 4c 4c 4f 7c 57 69 72 65 7c 35 39 36 32 38 7c 6f 6e 6c 69 6e 65
    size: 23 bytes
 [TCP #1] first bytes after the 3-way handshake (A -> B)
    text: b'HI|Wire|chat|'

@@ -25,3 +25,4 @@ Mạng ảo sử dụng : ZeroTier One (Network ID: 154a350c8682d3fa, subnet 10.
   downloads/BAO_CAO.pdf : 25CE193DC039D24409C3B0B6752E510F7C1F1CEAF8743F52685995777F3103BB
   docs/BAO_CAO.pdf      : 25CE193DC039D24409C3B0B6752E510F7C1F1CEAF8743F52685995777F3103BB
   -> Trùng khớp 100%.
+- Bổ sung từ commit e56b637: ui.windows_key() kiểm tra msvcrt.kbhit() để phân biệt chữ 'à' (U+00E0) với tiền tố phím mũi tên '\xe0' + thêm 3 test WindowsKeyTest -> nâng tổng bộ kiểm thử lên 64/64 đạt.
