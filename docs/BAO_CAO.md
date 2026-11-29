@@ -202,6 +202,8 @@ UDP là giao thức phi kết nối nên không có bước bắt tay; chỉ m�
 
 Khi `Huy` gõ `/chat Ngoc`, hệ điều hành thực hiện 3 gói bắt tay ở `tcp.stream eq 8` (ô 1): (1) gói `#224` (`t = 7,748568 s`) từ `172.30.160.1:57540 → 172.30.173.98:5000` mang cờ `SYN (0x002)`, `Seq = 0` (ô 3, ô 4); (2) gói `#225` (`t = 7,748614 s`) từ cổng `5000` trả lời `SYN, ACK` với `Ack = 1` và `Seq = 0` (chỉ số tương đối); (3) gói `#226` xác nhận `ACK` (`Seq = 1, Ack = 1`). Ba bước giúp đồng bộ hóa bộ đếm `Seq/Ack` hai chiều trước khi truyền byte. Ngay sau đó 16 ms, gói `#227` (`PSH, ACK`, `Len = 12`, ô 2) mang frame `HI|Huy|chat|`, và gói `#229` (`Len = 37`) mang `MSG|30|Xin chào Ngọc | test 2 máy`.
 
+<!-- pagebreak -->
+
 ## 8. Khó khăn gặp phải và hướng giải quyết
 
 | # | Khó khăn kỹ thuật | Nguyên nhân gốc rễ | Giải pháp đã áp dụng |

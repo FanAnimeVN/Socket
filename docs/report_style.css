@@ -27,7 +27,7 @@ code { font-family: Consolas, Menlo, "Courier New", monospace; font-size: 8.3pt;
 /* ---- Hình minh họa & chú thích ---- */
 figure { margin: 2.5pt 0 3.5pt; break-inside: avoid; text-align: center; }
 figure img { max-width: 100%; max-height: 60mm; border: none; }
-figure img.ws-img { max-width: 80%; max-height: 52mm; border: 0.75pt solid #94A3B8; }
+figure img.ws-img { max-width: 100%; max-height: 82mm; border: 0.75pt solid #94A3B8; }
 figcaption { font-size: 8.6pt; font-style: italic; color: #1E293B; margin-top: 1.5pt; text-align: center; }
 
 /* ---- Ghi chú, danh sách, ngắt trang ---- */
