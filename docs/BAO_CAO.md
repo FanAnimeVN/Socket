@@ -18,7 +18,7 @@
 | Nút Linux (WSL 2) | Ubuntu 26.04 LTS (`172.30.173.98:5000`), kiểm chứng nhánh `termios` qua `pty` và chạy test Wireshark |
 | Nút macOS (máy thật) | MacBook (`10.19.255.168:5001`, `--port 5001` tránh AirPlay cổng `5000`), kiểm chứng Terminal thật (`termios`) & 64/64 test |
 | Mạng thử nghiệm | Subnet `172.30.160.0/20` (`--bcast 172.30.175.255`) và mạng ZeroTier `10.19.255.0/24` (`--bcast 10.19.255.255`, UDP `9999`) |
-| Bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
+| Bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `Package/lanchat_2hosts.pcapng`, 553 gói) |
 | Kiểm thử & minh chứng | 64 kiểm thử tự động tại `SourceCode/tests/` đạt 100% trên Windows & macOS (27–28/11/2026), kết hợp chạy thực tế 2 máy thật |
 
 #### Quy ước đọc báo cáo
@@ -184,7 +184,7 @@ Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổ
 
 ## 7. Phân tích gói tin với Wireshark
 
-Nhóm chạy đồng thời `Huy` trên **Windows 11 (`172.30.160.1:5000`)**, `Ngoc` và `Phong` trên **Ubuntu 26.04 (`172.30.173.98:5000` và `:5002`)**, dùng `dumpcap` trên `eth0` (không đặt capture filter) thu được `lanchat_2hosts.pcapng` (553 gói) và phân tích bằng **Wireshark 4.6.4**.
+Nhóm chạy đồng thời `Huy` trên **Windows 11 (`172.30.160.1:5000`)**, `Ngoc` và `Phong` trên **Ubuntu 26.04 (`172.30.173.98:5000` và `:5002`)**, dùng `dumpcap` trên `eth0` (không đặt capture filter) thu được `Package/lanchat_2hosts.pcapng` (553 gói) và phân tích bằng **Wireshark 4.6.4**.
 
 ### 7.1 Phân tích gói tin UDP Broadcast (cổng 9999)
 
