@@ -38,7 +38,7 @@ Socket/
 
 ## Cài đặt & Yêu cầu
 
-Chỉ cần **Python 3.8+** (đã kiểm chứng trên Python 3.11.9; trên macOS/Linux dùng `python3`), **không cần cài thêm gói ngoài**.
+Chỉ cần **Python 3.8+** (đã kiểm chứng trên Python 3.11.9 – Windows 11 và Python 3.9.6 – macOS; trên macOS/Linux dùng `python3`), **không cần cài thêm gói ngoài**.
 
 ```bash
 python --version
@@ -112,6 +112,6 @@ python tests/make_report_pdf.py
 ## Tổng hợp kết quả đạt được
 
 - **64/64 test tự động** đạt trên cả **Windows 11** và **macOS** (`tests/`).
-- **Kiểm chứng thực địa 2 máy khác HĐH:** Windows 11 ↔ Ubuntu 26.04 (truyền file `5 MB` khớp SHA-256) và 2 laptop vật lý **Windows 11 ↔ macOS** qua ZeroTier (chat tiếng Việt, `termios` giữ nguyên dòng gõ dở trên Terminal thật, gửi nhận `6,4 MB` & `2,8 MB` khớp SHA-256 `25CE193D...03BB`).
+- **Kiểm chứng thực địa 2 máy khác HĐH:** Windows 11 ↔ Ubuntu 26.04 (truyền file `5 MB` khớp SHA-256) và 2 laptop vật lý **Windows 11 ↔ macOS** qua ZeroTier (chat tiếng Việt, `termios` giữ nguyên dòng gõ dở trên Terminal thật, Windows → macOS `6,4 MB` & macOS → Windows `2,8 MB` khớp SHA-256 `25CE193D...03BB`).
 - **Phân tích Wireshark 4.6.4:** đã bắt và chú thích đầy đủ gói UDP broadcast `HELLO` (`udp.port == 9999`) và bắt tay 3 bước TCP (`SYN`, `SYN-ACK`, `ACK`) + frame `HI` trong [docs/BAO_CAO.pdf](docs/BAO_CAO.pdf).
 - **Phạm vi thiết kế & hướng mở rộng:** Phiên bản thuần thư viện chuẩn dùng bộ vẽ lại 1 dòng theo phương án `option_b` của đề (đã khắc phục gõ `'à'`/`\xe0` trên Windows qua `msvcrt.kbhit()`); định hướng mở rộng gồm `FILE_OK` + SHA-256, chat nhóm nhiều người, `prompt_toolkit` (dòng dài/dán Unicode) và bọc TLS (`ssl`).

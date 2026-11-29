@@ -6,12 +6,6 @@
 | 25127198 | Lê Nhật Huy | Giao thức & framing (`protocol.py`), chat TCP (`tcp_chat.py`), điều phối (`lanchat.py`), tổng hợp báo cáo | 100% | ![Chữ ký Lê Nhật Huy](img/signatures/sig_25127198_huy.png) |
 | 25127216 | Trần Nguyễn Hồng Ngọc | Phát hiện peer UDP (`discovery.py`), ma trận kiểm thử, hướng dẫn Wireshark & tài liệu | 100% | ![Chữ ký Trần Nguyễn Hồng Ngọc](img/signatures/sig_25127216_ngoc.png) |
 
-<!-- pagebreak -->
-
-<!-- toc -->
-
-<!-- pagebreak -->
-
 ## Thông tin chung
 
 #### Môi trường thực hiện
@@ -19,19 +13,23 @@
 | Thành phần | Giá trị dùng trong toàn bộ đồ án |
 |---|---|
 | Nhóm thực hiện | **Nhóm 3.1 – Lớp 25C04** (Trịnh Minh Phong – 24127102, Lê Nhật Huy – 25127198, Trần Nguyễn Hồng Ngọc – 25127216) |
-| Ngôn ngữ & thư viện | Python 3.11.9, chỉ dùng thư viện chuẩn (`socket`, `threading`, `argparse`, `os`, `sys`, `time`, `msvcrt`/`termios`), gọi trực tiếp Socket API gốc |
+| Ngôn ngữ & thư viện | Python 3.9–3.11 (Windows 3.11.9, macOS 3.9.6), chỉ dùng thư viện chuẩn (`socket`, `threading`, `argparse`, `os`, `sys`, `time`, `msvcrt`/`termios`), gọi trực tiếp Socket API gốc |
 | Nút Windows 11 | Windows 11 (`172.30.160.1` và `10.19.255.248:5000`), chạy `lanchat.py` chế độ console thật (`msvcrt.getwch()`) |
 | Nút Linux (WSL 2) | Ubuntu 26.04 LTS (`172.30.173.98:5000`), kiểm chứng nhánh `termios` qua `pty` và chạy test Wireshark |
-| Nút macOS (máy thật) | MacBook (`10.19.255.168:5001`, `--port 5001` tránh AirPlay cổng `5000`), kiểm chứng Terminal thật (`termios`) & 61/61 test |
+| Nút macOS (máy thật) | MacBook (`10.19.255.168:5001`, `--port 5001` tránh AirPlay cổng `5000`), kiểm chứng Terminal thật (`termios`) & 64/64 test |
 | Mạng thử nghiệm | Subnet `172.30.160.0/20` (`--bcast 172.30.175.255`) và mạng ZeroTier `10.19.255.0/24` (`--bcast 10.19.255.255`, UDP `9999`) |
 | Bắt gói & phân tích | `dumpcap` trên `eth0` (không đặt capture filter) và **Wireshark 4.6.4** (thu `lanchat_2hosts.pcapng`, 553 gói) |
-| Kiểm thử & minh chứng | 64 kịch bản kiểm thử đạt 100% trên Windows & macOS (27–28/11/2026), kết hợp thử nghiệm thực tế 2 máy thật |
+| Kiểm thử & minh chứng | 64 kiểm thử tự động tại `SourceCode/tests/` đạt 100% trên Windows & macOS (27–28/11/2026), kết hợp chạy thực tế 2 máy thật |
 
 #### Quy ước đọc báo cáo
 
 - Tài liệu trình bày thiết kế kỹ thuật, phân tích giao thức và minh chứng thực nghiệm (không trích mã nguồn theo quy chuẩn báo cáo).
 - Các **khung đỏ đánh số** trên hình ảnh (`Hình X – ô Y`) tương ứng trực tiếp với phần giải thích chi tiết trong văn bản.
-- Toàn bộ kết quả thực nghiệm trong báo cáo được thu trực tiếp từ các phiên chạy trên console Windows 11, Ubuntu 26.04 và macOS, cùng tệp bắt gói Wireshark thực tế.
+- Toàn bộ 64 kiểm thử tự động nằm tại `SourceCode/tests/` (`python -m unittest discover -s tests -t . -v`); các minh chứng thực nghiệm được thu trực tiếp từ console Windows 11, Ubuntu 26.04, macOS và tệp bắt gói Wireshark thực tế.
+
+<!-- pagebreak -->
+
+<!-- toc -->
 
 <!-- pagebreak -->
 
@@ -58,8 +56,6 @@
 | Giao thức tự thiết kế, xử lý stream framing | Gói `HELLO` và 4 frame `HI`, `MSG`, `FILE`, `BYE` theo số byte | Hình 3, Hình 7 – ô 4, ô 5 |
 | Lệnh dòng lệnh chuẩn (`/list`, `/chat`, `/send`, `/leave`, `/status`, `/help`, `/quit`) | Bộ điều phối bảng lệnh tập trung tại `lanchat.py` | Hình 7, mục 6.2 |
 
-<!-- pagebreak -->
-
 ## 2. Kiến trúc tổng thể
 
 ### 2.1 Tổ chức phân tầng 8 module
@@ -82,8 +78,6 @@ Chương trình được tổ chức theo kiến trúc phân tầng phẳng gồ
 | `protocol.py` | Đọc/ghi frame `HI`, `MSG`, `FILE`, `BYE`; vòng lặp `recv_exact` và `recv_until` | `config` |
 | `state.py` | Lưu trữ dùng chung giữa các luồng (`peers`, `connections`, `unread`, `history`) | `config` |
 | `config.py` | Tập trung hằng số hệ thống (cổng UDP `9999`, chu kỳ `3s`, timeout `10s`, khối `64 KB`) | Không phụ thuộc |
-
-<!-- pagebreak -->
 
 ## 3. Mô hình luồng và đồng bộ
 
@@ -108,8 +102,6 @@ Vì thao tác nhập phím và thao tác `recv()` trên socket TCP đều là l�
 
 Do `threading.Lock` chuẩn của Python không cho phép một luồng xin lại khóa mà chính nó đang giữ (non-reentrant), chương trình áp dụng ba nguyên tắc bất biến được minh họa ở đường ranh giới đỏ trong Hình 2: (1) mọi hàm trong `state.py` tự lấy/nhả `state._lock`, không in ra màn hình và không gọi lẫn nhau khi đang giữ khóa; (2) hai khóa `state._lock` và `ui._screen_lock` không bao giờ bị giữ đồng thời; (3) khi người dùng nhấn Enter, `ui.py` chỉ trích dòng chữ ra trong khóa màn hình rồi nhả khóa ngay trước khi gọi `handle_line()`. Toàn bộ các luồng nền đều là `daemon=True` và kiểm tra cờ dừng chung khi `/quit`.
 
-<!-- pagebreak -->
-
 ## 4. Thiết kế giao thức
 
 ### 4.1 Gói quảng bá UDP và 4 loại frame TCP
@@ -123,8 +115,6 @@ TCP truyền dữ liệu dưới dạng dòng byte liên tục (byte stream) kh�
 **Hai quyết định thiết kế trọng tâm:**
 1. **Độ dài tính bằng byte UTF-8 thay vì số ký tự:** Chuỗi `"Xin chào"` gồm 8 ký tự nhưng chiếm **9 byte** do ký tự `'à'` mã hóa thành 2 byte `c3 a0` (Hình 3 – phần C). Nếu header ghi số ký tự (`8`), bên nhận đọc thiếu 1 byte và làm sai lệch toàn bộ các frame phía sau trên cùng luồng TCP.
 2. **Bổ sung trường `kind` (`chat` hoặc `file`) trong frame `HI`:** So với mẫu gợi ý của đề bài, nhóm thêm trường phân loại kết nối ngay tại frame đầu tiên. Khi luồng `tcp-acceptor` nhận một kết nối mới từ địa chỉ IP của đối phương (với cổng nguồn ngẫu nhiên), trường `kind` cho biết chính xác kết nối này phục vụ hội thoại hay truyền tập tin riêng biệt, tránh tình trạng kết nối gửi file ghi đè lên kết nối chat đang mở.
-
-<!-- pagebreak -->
 
 ### 4.2 Luồng trao đổi 5 pha và đọc frame an toàn
 
@@ -141,8 +131,6 @@ TCP truyền dữ liệu dưới dạng dòng byte liên tục (byte stream) kh�
 | Nhận file mà 30 giây không nhận thêm byte nào hoặc bị ngắt giữa chừng | `receive_file` | Đóng luồng ghi, **xóa ngay tệp dở dang**, thông báo lỗi lên console |
 | Đối phương mở kết nối `chat` mới trong khi vẫn còn kết nối cũ cùng tên | `tcp_chat` | Kết nối mới thay thế kết nối cũ; đóng kết nối cũ âm thầm (không báo lỗi giả) |
 
-<!-- pagebreak -->
-
 ## 5. Chi tiết hiện thực các chức năng
 
 ### 5.1 Phát hiện peer và trạng thái (UDP)
@@ -158,8 +146,6 @@ Thay vì dùng thư viện ngoài, nhóm chọn phương án đọc từng phím
 
 *Hình 5. Phía trên: chu trình 3 bước xóa-in-vẽ lại. Phía dưới: ảnh kết quả đọc từ bộ đệm màn hình console Windows thật khi `Ngoc` gửi tin giữa lúc `Huy` đang gõ `"ổn áp quá trời rồ"` (ô 1, ô 2) và sau khi nhấn Backspace sửa gõ tiếng Việt có `'à'` (ô 3).*
 
-<!-- pagebreak -->
-
 ### 5.4 Truyền tập tin song song qua kết nối TCP riêng
 Lệnh `/send <file>` khởi tạo một luồng `file-sender` riêng biệt mở kết nối TCP mới gửi `HI|<tên>|file|` kèm `FILE|<tên_file>|<kích_thước>|`, sau đó đọc tuần tự từng khối 64 KB từ đĩa để không tiêu tốn RAM với tệp lớn. Tiến độ chỉ in mỗi mốc 10% qua `show_message()` nhằm tránh làm trôi màn hình chat. Phía nhận lọc bỏ đường dẫn cha (`os.path.basename`), thay thế ký tự cấm của Windows và tên thiết bị dành riêng (`CON`, `NUL`, ...), mở tệp ở chế độ tạo mới độc quyền (`"xb"`) để tự động đánh số `tên(1).đuôi` nếu trùng tên mà không bao giờ ghi đè dữ liệu cũ. Nếu kết nối đứt hoặc thiếu byte so với `<kích_thước>`, tệp dở dang được xóa ngay lập tức.
 
@@ -170,15 +156,13 @@ Lệnh `/send <file>` khởi tạo một luồng `file-sender` riêng biệt m�
 ### 5.5 Tổng hợp xử lý lỗi và ổn định
 Mọi ngoại lệ mạng (`ConnectionError`, `TimeoutError`, `OSError`) đều được bắt cục bộ tại luồng xử lý kết nối hoặc luồng thực thi lệnh. Người dùng được thông báo rõ ràng khi: gõ sai lệnh (`/help`), mở chat với chính mình hoặc tên không tồn tại, kết nối tới peer vừa tắt đột ngột (quá thời gian chờ tối đa 3 giây), gửi tệp không tồn tại hoặc chưa chọn đối tác, khởi động trùng tên peer hoặc trùng cổng TCP (trên Windows bật `SO_EXCLUSIVEADDRUSE` để ngăn hai tiến trình cùng chiếm một cổng TCP gây lạc gói).
 
-<!-- pagebreak -->
-
 ## 6. Kiểm thử và minh chứng thực nghiệm
 
 ### 6.1 Kiểm thử 4 lớp và thí nghiệm cơ sở
 
-Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **64 kịch bản kiểm thử** đạt 100% trên Windows và macOS):
-1. **Kiểm thử đơn vị (60 kịch bản):** Kiểm tra framing, `recv_exact`, gói `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên tệp, xóa tệp dở khi ngắt giữa chừng, xử lý `'à'` (`\xe0`), giả lập UI và chiều phụ thuộc giữa 8 module.
-2. **Kiểm thử đầu-cuối 3 peer thật (3 kịch bản):** Chạy 3 tiến trình thật (`Huy`, `Ngoc`, `Phong`) qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (khớp SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
+Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổng **64 kiểm thử tự động** trong `SourceCode/tests/`, đạt 100% trên cả Windows 11 và macOS):
+1. **Kiểm thử đơn vị & quy tắc dự án (60 test):** Kiểm tra framing, `recv_exact`, gói `HELLO`, `state.py` dưới tranh chấp 8 luồng ghi đồng thời, làm sạch tên tệp, xóa tệp dở khi ngắt giữa chừng, xử lý `'à'` (`\xe0`), giả lập UI và chiều phụ thuộc giữa 8 module.
+2. **Kiểm thử đầu-cuối 3 peer thật (3 test):** Chạy 3 tiến trình thật (`Huy`, `Ngoc`, `Phong`) qua UDP/TCP thật, chat đa peer, gửi tệp 3 MB (khớp SHA-256), tạo lỗi và tắt đột ngột một tiến trình.
 3. **Quan sát byte trên dây & Thí nghiệm cơ sở:** Dùng peer giả bắt từng byte thực tế gửi ra từ chương trình thật (Hình 7 – bên phải). Ngoài ra, hai thí nghiệm cho thấy: (a) hai lần `sendall(b"Hello")` và `sendall(b"World")` liền nhau bị bên nhận gộp thành một lần `recv` trả về `b"HelloWorld"`; (b) bind 2 socket UDP cùng cổng không bật `SO_REUSEADDR` trên Windows gây lỗi `[WinError 10048]`.
 4. **Kiểm thử tương tác console Windows thật & Thử nghiệm phá lỗi (5 mutation checks):** Bơm phím thật bằng Win32 API `WriteConsoleInputW` và đọc màn hình bằng `ReadConsoleOutputCharacterW`. Đã cố ý gây 5 lỗi kinh điển (đếm ký tự thay byte, đọc thiếu byte, giữ file dở, mất dòng gõ, bỏ đếm unread) và cả 5 lần bộ test đều phát hiện đỏ.
 
@@ -186,21 +170,17 @@ Hệ thống được kiểm chứng qua 4 lớp kiểm thử độc lập (tổ
 
 *Hình 7. Trái: phiên chạy thật của `Huy` ghi nhận thông báo unread từ `Phong` (ô 1), đọc bù khi chuyển chat (ô 2) và đổi trạng thái. Phải: byte thật bắt được trên dây gồm gói `HELLO` (ô 3), `MSG|9|Xin chào` 9 byte (ô 4) và kết nối file riêng (ô 5).*
 
-<!-- pagebreak -->
-
 ### 6.2 Ma trận kiểm chứng lỗi và thử nghiệm 2 máy khác HĐH
 
 | # | Tình huống kiểm thử (Ma trận lỗi mục 9) | Phương pháp kiểm chứng | Kết quả |
 |---|---|---|---|
-| 1–2 | Peer thoát `/quit` hoặc bị tắt đột ngột | Chạy thực nghiệm 3 tiến trình thật | Đạt |
+| 1–2 | Peer thoát `/quit` hoặc bị tắt đột ngột | Đầu-cuối 3 peer (`SourceCode/tests/`) | Đạt |
 | 3–4 | `/chat` người vừa offline, tên không tồn tại, chính mình | Đầu-cuối (timeout 3s / thông báo lỗi) | Đạt |
 | 5–7 | `/send` file thiếu, chưa `/chat`, đứt giữa lúc nhận | Đơn vị + đầu-cuối (xóa file dở) | Đạt |
 | 8–10 | Lệnh sai, unread peer thứ 3, tiếng Việt / `\|` / emoji | Đơn vị + byte thật trên dây | Đạt |
 | 11–13 | Trùng tên peer, trùng cổng TCP, truyền file 3 MB khi chat | Đầu-cuối + đối chiếu SHA-256 | Đạt |
 | 14 | Tin đến khi đang gõ dở trên console thật | Win32 `WriteConsoleInputW` (Hình 5), Linux `pty` & macOS Terminal thật (`termios`) | Đạt |
-| 15 | Vận hành liên mạng **2 nút khác HĐH / khác máy** | Windows 11 ↔ Ubuntu 26.04 (5 MB SHA-256 `71bed473...edbe`) & 2 laptop thật Windows 11 (`10.19.255.248`) ↔ macOS (`10.19.255.168:5001`, gửi `6,4 MB` & nhận `2,8 MB` SHA-256 `25CE193D...03BB`) | **Đạt** |
-
-<!-- pagebreak -->
+| 15 | Vận hành liên mạng **2 nút khác HĐH / khác máy** | Windows 11 ↔ Ubuntu 26.04 (5 MB SHA-256 `71bed473...edbe`) & 2 laptop thật Windows 11 (`10.19.255.248:5000`) ↔ macOS (`10.19.255.168:5001`): Windows → macOS `6,4 MB` (mở đọc đầy đủ, SHA-256 trên macOS `96140401...353a8b48`); macOS → Windows `2,8 MB` khớp SHA-256 `25CE193D...03BB` | **Đạt** |
 
 ## 7. Phân tích gói tin với Wireshark
 
@@ -221,8 +201,6 @@ UDP là giao thức phi kết nối nên không có bước bắt tay; chỉ m�
 *Hình 9. Filter `tcp.stream eq 8`: 3 gói bắt tay `#224–#226` (ô 1), gói `#227` mang frame `HI|Huy|chat|` ngay sau bắt tay (ô 2), cặp cổng `57540 → 5000` (ô 3) và `Seq=0`, cờ `0x002 (SYN)` của gói khởi tạo (ô 4).*
 
 Khi `Huy` gõ `/chat Ngoc`, hệ điều hành thực hiện 3 gói bắt tay ở `tcp.stream eq 8` (ô 1): (1) gói `#224` (`t = 7,748568 s`) từ `172.30.160.1:57540 → 172.30.173.98:5000` mang cờ `SYN (0x002)`, `Seq = 0` (ô 3, ô 4); (2) gói `#225` (`t = 7,748614 s`) từ cổng `5000` trả lời `SYN, ACK` với `Ack = 1` và `Seq = 0` (chỉ số tương đối); (3) gói `#226` xác nhận `ACK` (`Seq = 1, Ack = 1`). Ba bước giúp đồng bộ hóa bộ đếm `Seq/Ack` hai chiều trước khi truyền byte. Ngay sau đó 16 ms, gói `#227` (`PSH, ACK`, `Len = 12`, ô 2) mang frame `HI|Huy|chat|`, và gói `#229` (`Len = 37`) mang `MSG|30|Xin chào Ngọc | test 2 máy`.
-
-<!-- pagebreak -->
 
 ## 8. Khó khăn gặp phải và hướng giải quyết
 
@@ -252,4 +230,4 @@ Khi `Huy` gõ `/chat Ngoc`, hệ điều hành thực hiện 3 gói bắt tay �
 1. Đề bài *LAN Chat & File Sharing* (09/11/2026) và mã mẫu (`udp_broadcast_demo.py`, `option_b_manual_redraw.py`).
 2. RFC 768 (*User Datagram Protocol*) & RFC 9293 (*Transmission Control Protocol*).
 3. Hall, B., *Beej's Guide to Network Programming — Using Internet Sockets*.
-4. Python 3.11 Standard Library Documentation (`socket`, `threading`, `msvcrt`, `termios`).
+4. Python 3.9–3.11 Standard Library Documentation (`socket`, `threading`, `msvcrt`, `termios`).
